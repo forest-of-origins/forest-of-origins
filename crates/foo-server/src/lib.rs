@@ -10,6 +10,10 @@ use axum::response::{Html, IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use foo_core::{CladeId, RawVernacularInput, ResolvedBundle, ResolvedVernacular};
+use foo_datalog::{
+    DatalogError, FooDatalogEngine, ProjectionAuditReport, canonical_bundle_sha256,
+    run_projection_audit,
+};
 use foo_db::{DbError, EntityDetail, EntityFilter, EntitySummary, FooDatabase, SearchHit};
 use foo_graph::{FooGraph, GraphError};
 use foo_rdf::{FooRdfStore, RdfError, RdfExportFormat, SparqlResultFormat, serialize_tbox};
@@ -18,13 +22,16 @@ use thiserror::Error;
 use tower_http::cors::CorsLayer;
 use utoipa::{IntoParams, OpenApi, ToSchema};
 
-/// Shared runtime state holding the read-only SQLite index, `FooGraph`, and `Oxigraph` RDF store.
+/// Shared runtime state holding the read-only `SQLite` index, `FooGraph`, `Oxigraph` RDF store,
+/// `Ascent` `Datalog` engine, and verified 4-engine projection audit report.
 #[derive(Clone)]
 pub struct AppState {
     pub db: FooDatabase,
     pub bundle: Arc<ResolvedBundle>,
     pub graph: Arc<FooGraph>,
     pub rdf: Arc<FooRdfStore>,
+    pub datalog: Arc<FooDatalogEngine>,
+    pub audit: Arc<ProjectionAuditReport>,
     pub raw_vernaculars: Arc<Vec<RawVernacularInput>>,
     pub known_clades: Arc<BTreeSet<String>>,
 }
@@ -38,22 +45,29 @@ pub enum ServerInitError {
     Graph(#[from] GraphError),
     #[error("RDF store initialization error: {0}")]
     Rdf(#[from] RdfError),
+    #[error("Datalog/audit initialization error: {0}")]
+    Datalog(#[from] DatalogError),
 }
 
 impl AppState {
     /// Initializes API state from an existing [`FooDatabase`] handle.
     pub async fn from_db(db: FooDatabase) -> Result<Self, ServerInitError> {
         let bundle = db.load_bundle().await?;
+        let sqlite_sha = canonical_bundle_sha256(&bundle)?;
         let raw_doc = bundle.to_raw_document();
         let known_clades: BTreeSet<String> =
             raw_doc.clades.iter().map(|c| c.id.0.clone()).collect();
         let graph = FooGraph::from_document(&raw_doc)?;
         let rdf = FooRdfStore::from_bundle(&bundle)?;
+        let datalog = FooDatalogEngine::from_bundle(&bundle)?;
+        let audit = run_projection_audit(&bundle, &graph, &rdf, &datalog, Some(&sqlite_sha))?;
         Ok(Self {
             db,
             bundle: Arc::new(bundle),
             graph: Arc::new(graph),
             rdf: Arc::new(rdf),
+            datalog: Arc::new(datalog),
+            audit: Arc::new(audit),
             raw_vernaculars: Arc::new(raw_doc.vernaculars),
             known_clades: Arc::new(known_clades),
         })
@@ -380,7 +394,7 @@ async fn docs_html() -> Html<&'static str> {
 <body>
   <main>
     <h1>《起源之林》 Forest of Origins API</h1>
-    <p>Phase 2 + Phase 3 read-only API backed by SQLite FTS5 (<code>foo-db</code>), live <code>petgraph</code> DAG queries (<code>foo-graph</code>), and embedded pure-Rust <code>Oxigraph</code> SPARQL 1.1 (<code>foo-rdf</code>).</p>
+    <p>Phase 2 + Phase 3 read-only API backed by SQLite FTS5 (<code>foo-db</code>), live <code>petgraph</code> DAG queries (<code>foo-graph</code>), embedded pure-Rust <code>Oxigraph</code> SPARQL 1.1 (<code>foo-rdf</code>), and compiled <code>Ascent</code> Datalog reasoning &amp; 4-engine SHA-256 audit (<code>foo-datalog</code>).</p>
     <p>Machine-readable spec: <a href="/api/v1/openapi.json"><code>GET /api/v1/openapi.json</code></a></p>
     <table>
       <thead><tr><th>METHOD</th><th>PATH</th><th>DESCRIPTION</th></tr></thead>
@@ -401,6 +415,10 @@ async fn docs_html() -> Html<&'static str> {
         <tr><td>GET</td><td><code>/api/v1/rdf?format=turtle</code></td><td>Export TBox or full corpus in Turtle, N-Triples, or JSON-LD</td></tr>
         <tr><td>GET</td><td><code>/api/v1/sparql?query=...</code></td><td>Read-only SPARQL 1.1 query via embedded Oxigraph</td></tr>
         <tr><td>POST</td><td><code>/api/v1/sparql</code></td><td>Read-only SPARQL 1.1 query (JSON body)</td></tr>
+        <tr><td>GET</td><td><code>/api/v1/datalog/reticulate</code></td><td>Full Ascent Datalog reticulate inference report</td></tr>
+        <tr><td>GET</td><td><code>/api/v1/datalog/ancestry/{clade_id}</code></td><td>Per-clade backbone, hybrid, and reticulate ancestry vector</td></tr>
+        <tr><td>GET</td><td><code>/api/v1/datalog/dependencies</code></td><td>Cross-origin L2 composite/condition/appendix dependencies</td></tr>
+        <tr><td>GET</td><td><code>/api/v1/audit/projections</code></td><td>4-engine SHA-256 projection audit &amp; genesis audit event</td></tr>
       </tbody>
     </table>
   </main>
@@ -837,13 +855,91 @@ async fn sparql_post(
     execute_sparql(&state, &req.query, req.format.as_deref())
 }
 
+#[utoipa::path(
+    get,
+    path = "/api/v1/datalog/reticulate",
+    tag = "Reasoning & Audit",
+    responses(
+        (status = 200, description = "Complete Ascent Datalog reticulate inference report", body = serde_json::Value),
+        (status = 500, description = "Serialization error", body = ErrorResponse)
+    )
+)]
+async fn get_datalog_reticulate(
+    State(state): State<AppState>,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    let value = serde_json::to_value(state.datalog.report())
+        .map_err(|e| ApiError::Internal(e.to_string()))?;
+    Ok(Json(value))
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/v1/datalog/ancestry/{clade_id}",
+    tag = "Reasoning & Audit",
+    params(("clade_id" = String, Path, description = "Clade ID (e.g., FOO-CL-000015)")),
+    responses(
+        (status = 200, description = "Per-clade backbone, hybrid, and weighted reticulate ancestry profile", body = serde_json::Value),
+        (status = 404, description = "Clade not found", body = ErrorResponse)
+    )
+)]
+async fn get_datalog_ancestry(
+    State(state): State<AppState>,
+    AxumPath(clade_id): AxumPath<String>,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    let profile = state
+        .datalog
+        .clade_ancestry(&clade_id)
+        .ok_or_else(|| ApiError::NotFound(format!("clade '{clade_id}' not found")))?;
+    let value = serde_json::to_value(profile).map_err(|e| ApiError::Internal(e.to_string()))?;
+    Ok(Json(value))
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/v1/datalog/dependencies",
+    tag = "Reasoning & Audit",
+    responses(
+        (status = 200, description = "Cross-origin L2 dependency closures", body = Vec<serde_json::Value>),
+        (status = 500, description = "Serialization error", body = ErrorResponse)
+    )
+)]
+async fn get_datalog_dependencies(
+    State(state): State<AppState>,
+) -> Result<Json<Vec<serde_json::Value>>, ApiError> {
+    let values = state
+        .datalog
+        .dependencies()
+        .iter()
+        .map(serde_json::to_value)
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|e| ApiError::Internal(e.to_string()))?;
+    Ok(Json(values))
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/v1/audit/projections",
+    tag = "Reasoning & Audit",
+    responses(
+        (status = 200, description = "4-engine SHA-256 projection audit and genesis NomenclaturalEvent", body = serde_json::Value),
+        (status = 500, description = "Serialization error", body = ErrorResponse)
+    )
+)]
+async fn get_audit_projections(
+    State(state): State<AppState>,
+) -> Result<Json<serde_json::Value>, ApiError> {
+    let value = serde_json::to_value(state.audit.as_ref())
+        .map_err(|e| ApiError::Internal(e.to_string()))?;
+    Ok(Json(value))
+}
+
 /// Canonical `OpenAPI` 3.1 document generated at compile time by `utoipa`.
 #[derive(OpenApi)]
 #[openapi(
     info(
         title = "Forest of Origins (FOO-Spec) API",
         version = "0.1.0",
-        description = "Read-only Phase 2 + Phase 3 API backed by SQLite FTS5 (`foo-db`), live `petgraph` DAG resolution (`foo-graph`), and embedded pure-Rust `Oxigraph` SPARQL 1.1 (`foo-rdf`)."
+        description = "Read-only Phase 2 + Phase 3 API backed by SQLite FTS5 (`foo-db`), live `petgraph` DAG resolution (`foo-graph`), embedded pure-Rust `Oxigraph` SPARQL 1.1 (`foo-rdf`), and compiled `Ascent` Datalog reasoning & 4-engine SHA-256 audit (`foo-datalog`)."
     ),
     paths(
         health,
@@ -863,6 +959,10 @@ async fn sparql_post(
         export_rdf,
         sparql_get,
         sparql_post,
+        get_datalog_reticulate,
+        get_datalog_ancestry,
+        get_datalog_dependencies,
+        get_audit_projections,
     ),
     components(
         schemas(
@@ -889,7 +989,8 @@ async fn sparql_post(
         (name = "Search", description = "SQLite FTS5 + CJK/ID search"),
         (name = "Vernaculars", description = "L4 vernacular terms and live temporal slicing"),
         (name = "Graph", description = "Live petgraph backbone ancestor and MRCA queries"),
-        (name = "Semantic Web", description = "OWL/RDFS/SKOS/PROV RDF export and embedded Oxigraph SPARQL 1.1")
+        (name = "Semantic Web", description = "OWL/RDFS/SKOS/PROV RDF export and embedded Oxigraph SPARQL 1.1"),
+        (name = "Reasoning & Audit", description = "Ascent Datalog reticulate reasoning and 4-engine SHA-256 projection audit")
     )
 )]
 pub struct ApiDoc;
@@ -914,6 +1015,16 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/v1/graph/mrca", post(compute_mrca))
         .route("/api/v1/rdf", get(export_rdf))
         .route("/api/v1/sparql", get(sparql_get).post(sparql_post))
+        .route("/api/v1/datalog/reticulate", get(get_datalog_reticulate))
+        .route(
+            "/api/v1/datalog/ancestry/{clade_id}",
+            get(get_datalog_ancestry),
+        )
+        .route(
+            "/api/v1/datalog/dependencies",
+            get(get_datalog_dependencies),
+        )
+        .route("/api/v1/audit/projections", get(get_audit_projections))
         .layer(CorsLayer::permissive())
         .with_state(state)
 }
@@ -1350,5 +1461,107 @@ mod tests {
         )
         .await;
         assert_eq!(st, StatusCode::BAD_REQUEST);
+    }
+
+    #[tokio::test]
+    async fn datalog_and_audit_endpoints_serve_reasoning_and_digests() {
+        let app = test_router().await;
+
+        let (st, spec) = send_json(
+            &app,
+            Request::builder()
+                .uri("/api/v1/openapi.json")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(st, StatusCode::OK);
+        for path in [
+            "/api/v1/datalog/reticulate",
+            "/api/v1/datalog/ancestry/{clade_id}",
+            "/api/v1/datalog/dependencies",
+            "/api/v1/audit/projections",
+        ] {
+            assert!(spec["paths"].get(path).is_some(), "missing path {path}");
+        }
+
+        let (st, ret) = send_json(
+            &app,
+            Request::builder()
+                .uri("/api/v1/datalog/reticulate")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(st, StatusCode::OK);
+        assert_eq!(ret["invariants"]["checks_passed"], 3);
+        assert!(
+            ret["hybrid_clades"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|v| v == "FOO-CL-000012")
+        );
+
+        let (st, anc) = send_json(
+            &app,
+            Request::builder()
+                .uri("/api/v1/datalog/ancestry/FOO-CL-000015")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(st, StatusCode::OK);
+        let from_stem = anc["reticulate_ancestors"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|a| a["source_clade_id"] == "FOO-CL-000001")
+            .expect("FOO-CL-000001 reticulate ancestor");
+        assert_eq!(from_stem["min_hops"], 2);
+        assert!((from_stem["max_strength"].as_f64().unwrap() - 0.56).abs() < 1e-6);
+
+        let (st, _) = send_json(
+            &app,
+            Request::builder()
+                .uri("/api/v1/datalog/ancestry/FOO-CL-999999")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(st, StatusCode::NOT_FOUND);
+
+        let (st, deps) = send_json(
+            &app,
+            Request::builder()
+                .uri("/api/v1/datalog/dependencies")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(st, StatusCode::OK);
+        let deps_arr = deps.as_array().unwrap();
+        for id in ["FOO-CP-000002", "FOO-CP-000004"] {
+            let entry = deps_arr
+                .iter()
+                .find(|d| d["entity_id"] == id)
+                .expect("composite entry");
+            assert_eq!(entry["is_cross_origin"], true);
+            assert_eq!(entry["reticulate_coupled"], true);
+        }
+
+        let (st, audit) = send_json(
+            &app,
+            Request::builder()
+                .uri("/api/v1/audit/projections")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(st, StatusCode::OK);
+        assert_eq!(audit["engine_checks"].as_array().unwrap().len(), 4);
+        assert_eq!(audit["audit_event"]["prev_event_hash"], "GENESIS");
+        assert_eq!(audit["rdf_invariants_passed"], 9);
+        assert_eq!(audit["datalog_invariants_passed"], 3);
     }
 }

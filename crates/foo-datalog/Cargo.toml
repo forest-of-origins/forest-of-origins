@@ -1,0 +1,28 @@
+[package]
+name = "foo-datalog"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+description = "Pure-Rust Ascent Datalog reticulate reasoning engine and 4-engine SHA-256 projection audit for Forest of Origins (FOO-Spec)"
+
+[lints]
+workspace = true
+
+[dependencies]
+ascent.workspace = true
+foo-core.workspace = true
+foo-graph.workspace = true
+foo-rdf.workspace = true
+hex.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+foo-db.workspace = true
+tokio.workspace = true
+toml.workspace = true
+walkdir.workspace = true

@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Forest of Origins (FOO-Spec) API",
-    "description": "Read-only Phase 2 + Phase 3 API backed by SQLite FTS5 (`foo-db`), live `petgraph` DAG resolution (`foo-graph`), and embedded pure-Rust `Oxigraph` SPARQL 1.1 (`foo-rdf`).",
+    "description": "Read-only Phase 2 + Phase 3 API backed by SQLite FTS5 (`foo-db`), live `petgraph` DAG resolution (`foo-graph`), embedded pure-Rust `Oxigraph` SPARQL 1.1 (`foo-rdf`), and compiled `Ascent` Datalog reasoning & 4-engine SHA-256 audit (`foo-datalog`).",
     "license": {
       "name": "MIT OR Apache-2.0",
       "identifier": "MIT OR Apache-2.0"
@@ -10,6 +10,34 @@
     "version": "0.1.0"
   },
   "paths": {
+    "/api/v1/audit/projections": {
+      "get": {
+        "tags": [
+          "Reasoning & Audit"
+        ],
+        "operationId": "get_audit_projections",
+        "responses": {
+          "200": {
+            "description": "4-engine SHA-256 projection audit and genesis NomenclaturalEvent",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "500": {
+            "description": "Serialization error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/bundle": {
       "get": {
         "tags": [
@@ -27,6 +55,104 @@
           },
           "500": {
             "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/datalog/ancestry/{clade_id}": {
+      "get": {
+        "tags": [
+          "Reasoning & Audit"
+        ],
+        "operationId": "get_datalog_ancestry",
+        "parameters": [
+          {
+            "name": "clade_id",
+            "in": "path",
+            "description": "Clade ID (e.g., FOO-CL-000015)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Per-clade backbone, hybrid, and weighted reticulate ancestry profile",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "404": {
+            "description": "Clade not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/datalog/dependencies": {
+      "get": {
+        "tags": [
+          "Reasoning & Audit"
+        ],
+        "operationId": "get_datalog_dependencies",
+        "responses": {
+          "200": {
+            "description": "Cross-origin L2 dependency closures",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {}
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Serialization error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/datalog/reticulate": {
+      "get": {
+        "tags": [
+          "Reasoning & Audit"
+        ],
+        "operationId": "get_datalog_reticulate",
+        "responses": {
+          "200": {
+            "description": "Complete Ascent Datalog reticulate inference report",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "500": {
+            "description": "Serialization error",
             "content": {
               "application/json": {
                 "schema": {
@@ -1167,6 +1293,10 @@
     {
       "name": "Semantic Web",
       "description": "OWL/RDFS/SKOS/PROV RDF export and embedded Oxigraph SPARQL 1.1"
+    },
+    {
+      "name": "Reasoning & Audit",
+      "description": "Ascent Datalog reticulate reasoning and 4-engine SHA-256 projection audit"
     }
   ]
 }
