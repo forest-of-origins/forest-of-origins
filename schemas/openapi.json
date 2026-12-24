@@ -1,0 +1,991 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Forest of Origins (FOO-Spec) API",
+    "description": "Read-only Phase 2 REST API backed by SQLite FTS5 (`foo-db`) and live `petgraph` DAG resolution (`foo-graph`).",
+    "license": {
+      "name": "MIT OR Apache-2.0",
+      "identifier": "MIT OR Apache-2.0"
+    },
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/v1/bundle": {
+      "get": {
+        "tags": [
+          "Corpus"
+        ],
+        "operationId": "get_bundle",
+        "responses": {
+          "200": {
+            "description": "Full ResolvedBundle JSON snapshot",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/entities": {
+      "get": {
+        "tags": [
+          "Entities"
+        ],
+        "operationId": "list_entities",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "root_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "substrate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "environment",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "guild_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "epistemic_status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int32",
+              "minimum": 0
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Filtered L1/L2 entity summaries",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EntitySummaryDto"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/entities/{id}": {
+      "get": {
+        "tags": [
+          "Entities"
+        ],
+        "operationId": "get_entity",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Entity ID (e.g., FOO-CL-000012)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Entity detail with incident edges and reverse vernaculars",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntityDetailDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Entity not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/evidence": {
+      "get": {
+        "tags": [
+          "Corpus"
+        ],
+        "operationId": "list_evidence",
+        "responses": {
+          "200": {
+            "description": "L4 evidence records list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {}
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/graph/ancestors/{clade_id}": {
+      "get": {
+        "tags": [
+          "Graph"
+        ],
+        "operationId": "get_ancestors",
+        "parameters": [
+          {
+            "name": "clade_id",
+            "in": "path",
+            "description": "Clade ID (e.g., FOO-CL-000012)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Inclusive backbone ancestor clades",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AncestorsResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Clade not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/graph/mrca": {
+      "post": {
+        "tags": [
+          "Graph"
+        ],
+        "operationId": "compute_mrca",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MrcaRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Computed DAG MRCA and PhylogeneticGrade",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MrcaResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Empty or unknown clade IDs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/openapi.json": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "operationId": "openapi_json",
+        "responses": {
+          "200": {
+            "description": "OpenAPI 3.1 specification document",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/search": {
+      "get": {
+        "tags": [
+          "Search"
+        ],
+        "operationId": "search",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ranked FTS5 + fallback search results",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Empty query",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vernaculars": {
+      "get": {
+        "tags": [
+          "Vernaculars"
+        ],
+        "operationId": "list_vernaculars",
+        "parameters": [
+          {
+            "name": "grade",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resolved vernacular terms",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {}
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vernaculars/{id}/resolve": {
+      "get": {
+        "tags": [
+          "Vernaculars"
+        ],
+        "operationId": "resolve_vernacular",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "Vernacular ID (e.g., FOO-VN-000005)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "year",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Live temporal vernacular resolution",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VernacularResolveResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Vernacular not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vocab/environments": {
+      "get": {
+        "tags": [
+          "Vocabulary"
+        ],
+        "operationId": "list_environments",
+        "responses": {
+          "200": {
+            "description": "L0 plane environments list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {}
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vocab/guilds": {
+      "get": {
+        "tags": [
+          "Vocabulary"
+        ],
+        "operationId": "list_guilds",
+        "responses": {
+          "200": {
+            "description": "L3 ecological guilds list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {}
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/vocab/substrates": {
+      "get": {
+        "tags": [
+          "Vocabulary"
+        ],
+        "operationId": "list_substrates",
+        "responses": {
+          "200": {
+            "description": "L0 substrates list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {}
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "operationId": "health",
+        "responses": {
+          "200": {
+            "description": "Service health and index statistics",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AncestorsResponse": {
+        "type": "object",
+        "description": "Response returned by `GET /api/v1/graph/ancestors/{clade_id}`.",
+        "required": [
+          "clade_id",
+          "ancestor_clade_ids"
+        ],
+        "properties": {
+          "ancestor_clade_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "clade_id": {
+            "type": "string"
+          }
+        }
+      },
+      "EntityDetailDto": {
+        "type": "object",
+        "description": "Full entity detail DTO with incident edges and reverse vernacular mappings.",
+        "required": [
+          "summary",
+          "payload",
+          "guild_ids",
+          "outgoing_edges",
+          "incoming_edges",
+          "mapped_vernaculars"
+        ],
+        "properties": {
+          "guild_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "incoming_edges": {
+            "type": "array",
+            "items": {}
+          },
+          "mapped_vernaculars": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VernacularSummaryDto"
+            }
+          },
+          "outgoing_edges": {
+            "type": "array",
+            "items": {}
+          },
+          "payload": {},
+          "summary": {
+            "$ref": "#/components/schemas/EntitySummaryDto"
+          }
+        }
+      },
+      "EntitySummaryDto": {
+        "type": "object",
+        "description": "Summary DTO for L1/L2 entities.",
+        "required": [
+          "id",
+          "kind",
+          "layer",
+          "name",
+          "summary"
+        ],
+        "properties": {
+          "environment": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "epistemic_status": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "layer": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "name_zh": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "root_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "substrate": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "summary": {
+            "type": "string"
+          }
+        }
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "description": "Structured JSON error envelope returned by all API endpoints.",
+        "required": [
+          "error",
+          "message"
+        ],
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "HealthResponse": {
+        "type": "object",
+        "description": "Health response returned by `GET /health`.",
+        "required": [
+          "status",
+          "stats"
+        ],
+        "properties": {
+          "stats": {
+            "$ref": "#/components/schemas/StatsDto"
+          },
+          "status": {
+            "type": "string"
+          }
+        }
+      },
+      "MrcaRequest": {
+        "type": "object",
+        "description": "Request body for `POST /api/v1/graph/mrca`.",
+        "required": [
+          "clade_ids"
+        ],
+        "properties": {
+          "clade_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "MrcaResponse": {
+        "type": "object",
+        "description": "Response body for `POST /api/v1/graph/mrca`.",
+        "required": [
+          "clade_ids",
+          "grade",
+          "mrca_clade_ids"
+        ],
+        "properties": {
+          "clade_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "grade": {
+            "type": "string"
+          },
+          "mrca_clade_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "SearchHitDto": {
+        "type": "object",
+        "description": "Search hit DTO returned by `GET /api/v1/search`.",
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "subtitle",
+          "snippet",
+          "score"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "score": {
+            "type": "number",
+            "format": "double"
+          },
+          "snippet": {
+            "type": "string"
+          },
+          "subtitle": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        }
+      },
+      "SearchResponse": {
+        "type": "object",
+        "description": "Search envelope returned by `GET /api/v1/search`.",
+        "required": [
+          "query",
+          "total",
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchHitDto"
+            }
+          },
+          "query": {
+            "type": "string"
+          },
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          }
+        }
+      },
+      "StatsDto": {
+        "type": "object",
+        "description": "Index counts exposed by `/health`.",
+        "required": [
+          "schema_version",
+          "substrates",
+          "environments",
+          "roots",
+          "clades",
+          "edges",
+          "composites",
+          "agents",
+          "conditions",
+          "appendices",
+          "guilds",
+          "evidence",
+          "vernaculars",
+          "fts_documents"
+        ],
+        "properties": {
+          "agents": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "appendices": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "clades": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "composites": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "conditions": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "edges": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "environments": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "evidence": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "fts_documents": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "guilds": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "roots": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "schema_version": {
+            "type": "string"
+          },
+          "substrates": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "vernaculars": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          }
+        }
+      },
+      "VernacularResolveResponse": {
+        "type": "object",
+        "description": "Response returned by `GET /api/v1/vernaculars/{id}/resolve`.",
+        "required": [
+          "resolved",
+          "active_target_ids"
+        ],
+        "properties": {
+          "active_target_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "resolved": {},
+          "year": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "VernacularSummaryDto": {
+        "type": "object",
+        "description": "Reverse vernacular reference attached to an entity detail response.",
+        "required": [
+          "id",
+          "term",
+          "language_or_culture",
+          "computed_grade"
+        ],
+        "properties": {
+          "computed_grade": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "language_or_culture": {
+            "type": "string"
+          },
+          "term": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "System",
+      "description": "Service health and OpenAPI specification"
+    },
+    {
+      "name": "Corpus",
+      "description": "Canonical ResolvedBundle and L4 evidence"
+    },
+    {
+      "name": "Vocabulary",
+      "description": "L0/L3 controlled vocabularies"
+    },
+    {
+      "name": "Entities",
+      "description": "L1/L2 entity filtering and detail lookup"
+    },
+    {
+      "name": "Search",
+      "description": "SQLite FTS5 + CJK/ID search"
+    },
+    {
+      "name": "Vernaculars",
+      "description": "L4 vernacular terms and live temporal slicing"
+    },
+    {
+      "name": "Graph",
+      "description": "Live petgraph backbone ancestor and MRCA queries"
+    }
+  ]
+}

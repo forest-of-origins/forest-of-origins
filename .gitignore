@@ -8,3 +8,6 @@ web/public/wasm/
 .DS_Store
 *.swp
 .env*
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal

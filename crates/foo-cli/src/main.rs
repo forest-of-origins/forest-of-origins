@@ -4,6 +4,7 @@ use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
 use foo_core::{FooDocument, SCHEMA_VERSION, document_json_schema};
+use foo_db::{DbError, FooDatabase};
 use foo_graph::{GraphError, validate_and_resolve};
 use thiserror::Error;
 use walkdir::WalkDir;
@@ -26,6 +27,13 @@ enum Command {
     Validate { data_dir: PathBuf },
     /// Validate and merge all TOML corpus documents into a deterministic `ResolvedBundle` JSON.
     BuildBundle {
+        #[arg(long)]
+        data: PathBuf,
+        #[arg(long)]
+        out: PathBuf,
+    },
+    /// Validate TOML corpus documents and project them into a SQLite FTS5 read-only index.
+    BuildIndex {
         #[arg(long)]
         data: PathBuf,
         #[arg(long)]
@@ -59,6 +67,10 @@ enum CliError {
     },
     #[error("graph validation failed: {0}")]
     Graph(#[from] GraphError),
+    #[error("database index error: {0}")]
+    Db(#[from] DbError),
+    #[error("async runtime initialization error: {0}")]
+    Runtime(String),
 }
 
 fn collect_toml_files(data_dir: &Path) -> Result<Vec<PathBuf>, CliError> {
@@ -170,6 +182,33 @@ fn run(cli: Cli) -> Result<(), CliError> {
                 bundle.clades.len(),
                 bundle.edges.len(),
                 bundle.vernaculars.len(),
+            );
+        }
+        Command::BuildIndex { data, out } => {
+            let (merged, file_count) = merge_toml_dir(&data)?;
+            let bundle = validate_and_resolve(&merged)?;
+            if out.exists() {
+                fs::remove_file(&out).map_err(|source| CliError::Io {
+                    path: out.clone(),
+                    source,
+                })?;
+            }
+            let rt = tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()
+                .map_err(|err| CliError::Runtime(err.to_string()))?;
+            let stats = rt.block_on(async {
+                let db = FooDatabase::open_file(&out, true).await?;
+                db.rebuild_from_bundle(&bundle).await
+            })?;
+            println!(
+                "Built SQLite FTS5 index at {} ({file_count} TOML files | {} roots, {} clades, {} edges, {} vernaculars, {} FTS docs)",
+                out.display(),
+                stats.roots,
+                stats.clades,
+                stats.edges,
+                stats.vernaculars,
+                stats.fts_documents,
             );
         }
     }
@@ -422,5 +461,43 @@ mod tests {
             fire_2026.mrca_clade_ids,
             vec![CladeId("FOO-CL-000017".to_owned())]
         );
+    }
+
+    #[test]
+    fn build_index_creates_queryable_readonly_sqlite_fts5_db() {
+        let data_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
+        let db_path =
+            std::env::temp_dir().join(format!("foo-cli-index-test-{}.sqlite", std::process::id()));
+        run(Cli {
+            command: Command::BuildIndex {
+                data: data_dir,
+                out: db_path.clone(),
+            },
+        })
+        .expect("build-index command");
+
+        let rt = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .expect("tokio runtime");
+        rt.block_on(async {
+            let db = FooDatabase::open_file(&db_path, false)
+                .await
+                .expect("reopen read-only");
+            let stats = db.stats().await.expect("read stats");
+            assert_eq!(stats.roots, 8);
+            assert_eq!(stats.clades, 20);
+            assert_eq!(stats.vernaculars, 10);
+
+            let sidhe = db.search("sidhe", None, 10).await.expect("search sidhe");
+            assert!(sidhe.iter().any(|h| h.id == "FOO-VN-000005"));
+
+            let fox = db.search("狐妖", None, 10).await.expect("search cjk");
+            assert!(fox.iter().any(|h| h.id == "FOO-VN-000008"));
+        });
+
+        let _ = fs::remove_file(&db_path);
+        let _ = fs::remove_file(db_path.with_extension("sqlite-shm"));
+        let _ = fs::remove_file(db_path.with_extension("sqlite-wal"));
     }
 }
