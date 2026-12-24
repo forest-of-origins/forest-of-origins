@@ -6,9 +6,15 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "typecheck": "tsc --noEmit"
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "prepare-assets": "cargo run --manifest-path ../Cargo.toml -p foo-cli -- build-bundle --data ../data --out public/bundle.json && wasm-pack build --target web --out-dir ../../web/public/wasm ../crates/foo-wasm"
+  },
+  "dependencies": {
+    "cytoscape": "^3.35.1"
   },
   "devDependencies": {
+    "@types/cytoscape": "^3.31.0",
     "typescript": "^7.1.2",
     "vite": "^6.0.0"
   }

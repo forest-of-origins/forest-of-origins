@@ -1,194 +1,610 @@
+import "./styles/atlas.css";
 import type { PhylogeneticGrade } from "./generated/PhylogeneticGrade";
 import type { ResolvedBundle } from "./generated/ResolvedBundle";
+import { ForestView } from "./graph/forestView";
+import { renderInspector } from "./ui/inspector";
+import { loadWasmAtlas, type WasmAtlasHandle } from "./wasm";
 
-const GRADE_STYLES: Record<PhylogeneticGrade, { label: string; color: string }> = {
-  MONOPHYLETIC: { label: "MONOPHYLETIC", color: "#5eead4" },
-  PARAPHYLETIC: { label: "PARAPHYLETIC", color: "#fcd34d" },
-  POLYPHYLETIC: { label: "POLYPHYLETIC", color: "#fda4af" },
-  NON_PHYLOGENETIC: { label: "NON_PHYLOGENETIC", color: "#c4b5fd" },
-};
+interface AtlasState {
+  bundle: ResolvedBundle;
+  atlas: WasmAtlasHandle | null;
+  showReticulate: boolean;
+  showL2: boolean;
+  selectedId: string | null;
+  selectedKind: "node" | "edge" | "empty";
+  vernacularId: string;
+  eraMode: "all" | "year";
+  year: number;
+  substrateFilter: string;
+  guildFilter: string;
+  mrcaSelection: Set<string>;
+  tracedAncestors: Set<string>;
+}
 
-const style = document.createElement("style");
-style.textContent = `
-  :root {
-    color-scheme: dark;
-    --bg: #0e1f1a;
-    --surface: #142b24;
-    --gold: #e5b567;
-    --ink: #e8efe9;
-    --muted: #b5c4b9;
-    --border: rgba(229, 181, 103, 0.35);
-  }
-
-  * {
-    box-sizing: border-box;
-  }
-
-  body {
-    margin: 0;
-    min-height: 100vh;
-    display: grid;
-    place-items: center;
-    padding: 2rem 1rem;
-    background: radial-gradient(circle at top, #18362c 0%, var(--bg) 65%);
-    color: var(--ink);
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
-  }
-
-  .card {
-    max-width: 720px;
-    width: 100%;
-    text-align: center;
-    padding: 2.5rem 2rem;
-    border-radius: 1.25rem;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
-  }
-
-  .emblem {
-    width: 136px;
-    height: 136px;
-    border-radius: 1.5rem;
-    border: 1px solid rgba(229, 181, 103, 0.45);
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
-    margin-bottom: 1.1rem;
-  }
-
-  h1 {
-    margin: 0 0 0.35rem;
-    font-size: 1.85rem;
-    letter-spacing: 0.03em;
-    color: var(--gold);
-  }
-
-  .subtitle {
-    margin: 0 0 1.25rem;
-    font-size: 0.95rem;
-    color: var(--muted);
-  }
-
-  code {
-    padding: 0.15rem 0.45rem;
-    border-radius: 0.35rem;
-    background: rgba(14, 31, 26, 0.75);
-    border: 1px solid rgba(229, 181, 103, 0.25);
-    color: var(--gold);
-    font-size: 0.9em;
-  }
-
-  .stats {
-    margin: 1.5rem 0 1rem;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-    gap: 0.75rem;
-  }
-
-  .stat {
-    padding: 0.75rem 0.5rem;
-    border-radius: 0.75rem;
-    background: rgba(14, 31, 26, 0.55);
-    border: 1px solid rgba(229, 181, 103, 0.22);
-  }
-
-  .stat strong {
-    display: block;
-    font-size: 1.45rem;
-    color: var(--gold);
-  }
-
-  .stat span {
-    font-size: 0.78rem;
-    color: var(--muted);
-  }
-
-  .vernaculars {
-    margin-top: 1.25rem;
-    display: grid;
-    gap: 0.6rem;
-    text-align: left;
-  }
-
-  .row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    padding: 0.65rem 0.9rem;
-    border-radius: 0.75rem;
-    background: rgba(14, 31, 26, 0.55);
-    border: 1px solid rgba(229, 181, 103, 0.18);
-  }
-
-  .badge {
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 0.72rem;
-    font-weight: 600;
-    padding: 0.2rem 0.55rem;
-    border-radius: 999px;
-    border: 1px solid currentColor;
-    letter-spacing: 0.03em;
-  }
-
-  .meta {
-    margin-top: 1.5rem;
-    font-size: 0.85rem;
-    color: var(--muted);
-    line-height: 1.6;
-  }
-`;
-document.head.append(style);
-
-function escapeHtml(text: string): string {
-  return text
+function esc(value: string): string {
+  return value
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
 }
 
-function renderCard(app: HTMLElement, bundle: ResolvedBundle | null): void {
-  const version = bundle?.schema_version ?? "0.1.0";
-  const statsHtml = bundle
-    ? `
-      <div class="stats">
-        <div class="stat"><strong>${bundle.substrates.length}</strong><span>L0 Substrates</span></div>
-        <div class="stat"><strong>${bundle.roots.length}</strong><span>L1 OriginRoots</span></div>
-        <div class="stat"><strong>${bundle.clades.length}</strong><span>L1 CladeNodes</span></div>
-        <div class="stat"><strong>${bundle.edges.length}</strong><span>L1 Edges</span></div>
-        <div class="stat"><strong>${bundle.composites.length + bundle.conditions.length + bundle.appendices.length}</strong><span>L2 Records</span></div>
-        <div class="stat"><strong>${bundle.vernaculars.length}</strong><span>L4 Vernaculars</span></div>
-      </div>
-      <div class="vernaculars">
-        ${bundle.vernaculars
-          .map((item) => {
-            const badge = GRADE_STYLES[item.computed_phylogenetic_grade];
-            return `
-              <div class="row">
-                <div>
-                  <strong>${escapeHtml(item.term)}</strong>
-                  <span style="color: var(--muted); font-size: 0.8rem;"> · ${escapeHtml(item.id)}</span>
-                </div>
-                <span class="badge" style="color: ${badge.color};">${badge.label}</span>
-              </div>
-            `;
-          })
-          .join("")}
-      </div>
-    `
-    : `<p class="meta">Preview mode: <code>./bundle.json</code> is generated during Pages deployment via <code>foo-cli build-bundle</code>.</p>`;
+function gradeBadgeClass(grade: PhylogeneticGrade): string {
+  return `badge badge-${grade.toLowerCase()}`;
+}
 
+function targetDisplay(bundle: ResolvedBundle, id: string): string {
+  const clade = bundle.clades.find((c) => c.id === id);
+  if (clade) {
+    return clade.name_zh ?? clade.name;
+  }
+  const composite = bundle.composites.find((c) => c.id === id);
+  if (composite) {
+    return composite.name_zh ?? composite.name;
+  }
+  const condition = bundle.conditions.find((c) => c.id === id);
+  if (condition) {
+    return condition.name_zh ?? condition.name;
+  }
+  const appendix = bundle.appendices.find((a) => a.id === id);
+  if (appendix) {
+    return appendix.name_zh ?? appendix.name;
+  }
+  return id;
+}
+
+function mountShell(app: HTMLElement): void {
   app.innerHTML = `
-    <section class="card">
-      <img class="emblem" src="./emblem.jpg" alt="Forest of Origins Botanical Crest" />
-      <h1>《起源之林》 Forest of Origins</h1>
-      <p class="subtitle">Universal Naturalist Taxonomy &amp; Ontology Specification (FOO-Spec)</p>
-      <p>Phase 1 Static Atlas — schema version <code>${escapeHtml(version)}</code></p>
-      ${statsHtml}
-      <p class="meta">Types exported from <code>foo-core</code> via <code>ts-rs</code>; grades resolved by <code>foo-graph</code>. Interactive DAG exploration via <code>foo-wasm</code> arrives in M3.</p>
-    </section>
+    <header class="atlas-header">
+      <div class="brand">
+        <img class="brand-emblem" src="./emblem.jpg" alt="Forest of Origins Botanical Crest" />
+        <div class="brand-copy">
+          <h1 class="brand-title">《起源之林》 Forest of Origins</h1>
+          <p class="brand-subtitle">Universal Naturalist Taxonomy &amp; Ontology Atlas · FOO-Spec</p>
+        </div>
+      </div>
+      <div class="header-controls">
+        <span class="engine-status" id="wasm-status">Wasm: loading…</span>
+        <button class="btn active" id="toggle-reticulate" type="button">Reticulate Overlay</button>
+        <button class="btn active" id="toggle-l2" type="button">L2 Layer</button>
+        <button class="btn" id="btn-fit-forest" type="button">Fit Forest</button>
+      </div>
+    </header>
+    <div class="workbench">
+      <aside class="rail rail-left" id="controls-rail">
+        <section class="rail-section">
+          <div class="section-heading">
+            <h2 class="section-title">Vernacular &amp; Era Slicer</h2>
+            <span class="section-kicker">L4 · WASM</span>
+          </div>
+          <label class="field-label" for="vernacular-select">Cross-Cultural Term</label>
+          <select class="select-input" id="vernacular-select"></select>
+          <div class="era-mode-row">
+            <button class="btn active" id="btn-era-all" type="button">All Eras</button>
+            <button class="btn" id="btn-era-year" type="button">Year Slice</button>
+          </div>
+          <div class="slider-block" id="year-controls">
+            <div class="slider-header">
+              <span class="resolution-label">Historical Year</span>
+              <span class="year-readout" id="year-readout">All Eras</span>
+            </div>
+            <input
+              class="year-slider"
+              id="year-slider"
+              type="range"
+              min="400"
+              max="2026"
+              step="1"
+              value="600"
+              disabled
+            />
+            <div class="preset-row">
+              <button class="btn preset-btn" data-year="600" id="preset-600" type="button">600 CE</button>
+              <button class="btn preset-btn" data-year="1400" id="preset-1400" type="button">1400 CE</button>
+              <button class="btn preset-btn" data-year="2026" id="preset-2026" type="button">2026 CE</button>
+            </div>
+          </div>
+          <div id="vernacular-readout"></div>
+        </section>
+
+        <section class="rail-section">
+          <div class="section-heading">
+            <h2 class="section-title">Physical Substrate</h2>
+            <span class="section-kicker">L0 · AX-02</span>
+          </div>
+          <div class="chip-list" id="substrate-filters"></div>
+        </section>
+
+        <section class="rail-section">
+          <div class="section-heading">
+            <h2 class="section-title">Ecological Guild</h2>
+            <span class="section-kicker">L3 · AX-07</span>
+          </div>
+          <div class="chip-list" id="guild-filters"></div>
+        </section>
+
+        <section class="rail-section">
+          <div class="section-heading">
+            <h2 class="section-title">Custom MRCA Calculator</h2>
+            <button class="btn btn-subtle" id="btn-clear-mrca" type="button">Clear</button>
+          </div>
+          <div id="mrca-panel"></div>
+        </section>
+      </aside>
+
+      <main class="stage">
+        <div id="forest-canvas" aria-label="Interactive phylogenetic forest graph"></div>
+        <div class="stage-legend">
+          <span class="legend-item"><span class="swatch swatch-root"></span>OriginRoot (L1)</span>
+          <span class="legend-item"><span class="swatch swatch-clade"></span>CladeNode (L1)</span>
+          <span class="legend-item"><span class="swatch swatch-composite"></span>Composite (L2)</span>
+          <span class="legend-item"><span class="swatch swatch-condition"></span>Condition (L2)</span>
+          <span class="legend-item"><span class="swatch swatch-appendix"></span>Appendix (L2)</span>
+          <span class="legend-item"><span class="line-swatch line-backbone"></span>Backbone</span>
+          <span class="legend-item"><span class="line-swatch line-reticulate"></span>Reticulate</span>
+          <span class="legend-item"><span class="line-swatch line-structural"></span>L2 Link</span>
+        </div>
+      </main>
+
+      <aside class="rail rail-right" id="specimen-inspector" aria-label="Specimen Inspector"></aside>
+    </div>
   `;
+}
+
+function initAtlas(state: AtlasState): void {
+  const canvasEl = document.querySelector<HTMLElement>("#forest-canvas");
+  const inspectorEl = document.querySelector<HTMLElement>("#specimen-inspector");
+  const wasmBadge = document.querySelector<HTMLElement>("#wasm-status");
+  const vernacularSelect = document.querySelector<HTMLSelectElement>("#vernacular-select");
+  const btnEraAll = document.querySelector<HTMLButtonElement>("#btn-era-all");
+  const btnEraYear = document.querySelector<HTMLButtonElement>("#btn-era-year");
+  const yearSlider = document.querySelector<HTMLInputElement>("#year-slider");
+  const yearReadout = document.querySelector<HTMLElement>("#year-readout");
+  const vernacularReadout = document.querySelector<HTMLElement>("#vernacular-readout");
+  const substrateFilters = document.querySelector<HTMLElement>("#substrate-filters");
+  const guildFilters = document.querySelector<HTMLElement>("#guild-filters");
+  const mrcaPanel = document.querySelector<HTMLElement>("#mrca-panel");
+  const btnClearMrca = document.querySelector<HTMLButtonElement>("#btn-clear-mrca");
+  const btnReticulate = document.querySelector<HTMLButtonElement>("#toggle-reticulate");
+  const btnL2 = document.querySelector<HTMLButtonElement>("#toggle-l2");
+  const btnFit = document.querySelector<HTMLButtonElement>("#btn-fit-forest");
+
+  if (
+    !canvasEl ||
+    !inspectorEl ||
+    !wasmBadge ||
+    !vernacularSelect ||
+    !btnEraAll ||
+    !btnEraYear ||
+    !yearSlider ||
+    !yearReadout ||
+    !vernacularReadout ||
+    !substrateFilters ||
+    !guildFilters ||
+    !mrcaPanel ||
+    !btnClearMrca ||
+    !btnReticulate ||
+    !btnL2 ||
+    !btnFit
+  ) {
+    return;
+  }
+
+  if (state.atlas) {
+    wasmBadge.textContent = "Wasm: ready";
+    wasmBadge.classList.add("ready");
+  } else {
+    wasmBadge.textContent = "Wasm: unavailable";
+    wasmBadge.classList.add("fallback");
+  }
+
+  // Populate vernacular dropdown.
+  vernacularSelect.innerHTML = [
+    `<option value="">— None (Show Full Forest) —</option>`,
+    ...state.bundle.vernaculars.map(
+      (v) =>
+        `<option value="${esc(v.id)}">${esc(v.term)} [${esc(v.computed_phylogenetic_grade)}]</option>`,
+    ),
+  ].join("");
+
+  // Gather active substrates across roots, clades, and appendices.
+  const activeSubstrates = new Set<string>();
+  state.bundle.roots.forEach((r) => activeSubstrates.add(r.primary_substrate));
+  state.bundle.clades.forEach((c) => activeSubstrates.add(c.substrate));
+  state.bundle.appendices.forEach((a) => activeSubstrates.add(a.substrate));
+
+  const view = new ForestView(canvasEl, state.bundle, (evt) => {
+    if (evt.type === "node" && evt.id && evt.shiftKey) {
+      const isClade = state.bundle.clades.some((c) => c.id === evt.id);
+      if (isClade) {
+        toggleMrcaClade(evt.id);
+        return;
+      }
+    }
+    state.tracedAncestors.clear();
+    state.selectedId = evt.id;
+    state.selectedKind = evt.type;
+    syncAll();
+  });
+
+  function toggleMrcaClade(cladeId: string): void {
+    state.tracedAncestors.clear();
+    if (state.mrcaSelection.has(cladeId)) {
+      state.mrcaSelection.delete(cladeId);
+    } else {
+      state.mrcaSelection.add(cladeId);
+    }
+    syncAll();
+  }
+
+  function renderSubstrateChips(): void {
+    if (!substrateFilters) {
+      return;
+    }
+    const items = state.bundle.substrates.filter((s) => activeSubstrates.has(s.code));
+    substrateFilters.innerHTML = [
+      `<button class="chip ${state.substrateFilter === "" ? "active" : ""}" data-substrate="" type="button">All</button>`,
+      ...items.map(
+        (s) =>
+          `<button class="chip chip-mono ${state.substrateFilter === s.code ? "active" : ""}" data-substrate="${esc(s.code)}" title="${esc(s.label_zh)}: ${esc(s.description)}" type="button">${esc(s.code.replace("SUB:", ""))}</button>`,
+      ),
+    ].join("");
+    substrateFilters.querySelectorAll<HTMLButtonElement>("[data-substrate]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.tracedAncestors.clear();
+        state.substrateFilter = btn.dataset.substrate ?? "";
+        syncAll();
+      });
+    });
+  }
+
+  function renderGuildChips(): void {
+    if (!guildFilters) {
+      return;
+    }
+    guildFilters.innerHTML = [
+      `<button class="chip ${state.guildFilter === "" ? "active" : ""}" data-guild="" type="button">All</button>`,
+      ...state.bundle.guilds.map(
+        (g) =>
+          `<button class="chip ${state.guildFilter === g.id ? "active" : ""}" data-guild="${esc(g.id)}" title="${esc(g.description)}" type="button">${esc(g.label_zh ?? g.label)}</button>`,
+      ),
+    ].join("");
+    guildFilters.querySelectorAll<HTMLButtonElement>("[data-guild]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.tracedAncestors.clear();
+        state.guildFilter = btn.dataset.guild ?? "";
+        syncAll();
+      });
+    });
+  }
+
+  function computeVernacularHighlight(): { activeIds: Set<string>; mrcaIds: Set<string> } {
+    const activeIds = new Set<string>();
+    const mrcaIds = new Set<string>();
+    if (!vernacularReadout) {
+      return { activeIds, mrcaIds };
+    }
+
+    if (!state.vernacularId) {
+      vernacularReadout.innerHTML = "";
+      return { activeIds, mrcaIds };
+    }
+
+    const base = state.bundle.vernaculars.find((v) => v.id === state.vernacularId);
+    if (!base) {
+      vernacularReadout.innerHTML = "";
+      return { activeIds, mrcaIds };
+    }
+
+    const yearArg = state.eraMode === "year" ? state.year : null;
+    let grade: PhylogeneticGrade = base.computed_phylogenetic_grade;
+    let mrcaList: string[] = base.mrca_clade_ids;
+
+    if (state.atlas) {
+      const res = state.atlas.resolveVernacularAtYear(state.vernacularId, yearArg);
+      grade = res.resolved.computed_phylogenetic_grade;
+      mrcaList = res.resolved.mrca_clade_ids;
+      res.active_target_ids.forEach((id) => activeIds.add(id));
+    } else {
+      base.mappings.forEach((m) => {
+        const afterStart =
+          yearArg === null || m.era_span.start_year === null || yearArg >= m.era_span.start_year;
+        const beforeEnd =
+          yearArg === null || m.era_span.end_year === null || yearArg <= m.era_span.end_year;
+        if (afterStart && beforeEnd) {
+          activeIds.add(m.target.target_id);
+        }
+      });
+    }
+
+    mrcaList.forEach((id) => mrcaIds.add(id));
+
+    const mrcaText =
+      mrcaList.length > 0
+        ? mrcaList.map((id) => esc(targetDisplay(state.bundle, id))).join(", ")
+        : "None (disjoint / non-clade)";
+
+    const mappingHtml = base.mappings
+      .map((m) => {
+        const isActive = activeIds.has(m.target.target_id);
+        return `
+          <li class="mapping-item ${isActive ? "active" : "inactive"}">
+            <span>${esc(targetDisplay(state.bundle, m.target.target_id))}</span>
+            <span class="mono">${esc(m.era_span.label)}</span>
+          </li>
+        `;
+      })
+      .join("");
+
+    vernacularReadout.innerHTML = `
+      <div class="resolution-box">
+        <div class="resolution-row">
+          <span class="resolution-label">Computed Grade</span>
+          <span class="${gradeBadgeClass(grade)}" id="vernacular-grade-badge">${esc(grade)}</span>
+        </div>
+        <div class="resolution-mrca">MRCA: ${mrcaText}</div>
+        <ul class="mapping-list">${mappingHtml}</ul>
+      </div>
+    `;
+
+    return { activeIds, mrcaIds };
+  }
+
+  function renderMrcaPanel(): { cladeIds: Set<string>; mrcaIds: Set<string> } {
+    const cladeIds = new Set(state.mrcaSelection);
+    const mrcaIds = new Set<string>();
+    if (!mrcaPanel) {
+      return { cladeIds, mrcaIds };
+    }
+
+    if (cladeIds.size === 0) {
+      mrcaPanel.innerHTML = `<p class="mrca-hint">Shift+click any two or more CladeNodes on the graph (or use the Inspector button) to compute their live DAG MRCA via <code>foo-wasm</code>.</p>`;
+      return { cladeIds, mrcaIds };
+    }
+
+    const tags = [...cladeIds]
+      .map(
+        (id) =>
+          `<button class="chip active" data-remove-mrca="${esc(id)}" type="button">${esc(targetDisplay(state.bundle, id))} ×</button>`,
+      )
+      .join("");
+
+    let resultHtml = `<p class="mrca-hint">Wasm engine unavailable for custom MRCA calculation.</p>`;
+    if (state.atlas) {
+      const calc = state.atlas.computeMrcaAndGrade([...cladeIds]);
+      calc.mrca_clade_ids.forEach((id) => mrcaIds.add(id));
+      const mrcaText =
+        calc.mrca_clade_ids.length > 0
+          ? calc.mrca_clade_ids.map((id) => esc(targetDisplay(state.bundle, id))).join(", ")
+          : "None (cross-root / disjoint)";
+      resultHtml = `
+        <div class="resolution-box">
+          <div class="resolution-row">
+            <span class="resolution-label">Custom Grade</span>
+            <span class="${gradeBadgeClass(calc.grade)}">${esc(calc.grade)}</span>
+          </div>
+          <div class="resolution-mrca">MRCA: ${mrcaText}</div>
+        </div>
+      `;
+    }
+
+    mrcaPanel.innerHTML = `<div class="mrca-tags">${tags}</div>${resultHtml}`;
+    mrcaPanel.querySelectorAll<HTMLButtonElement>("[data-remove-mrca]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.removeMrca;
+        if (id) {
+          state.mrcaSelection.delete(id);
+          syncAll();
+        }
+      });
+    });
+
+    return { cladeIds, mrcaIds };
+  }
+
+  function syncAll(): void {
+    if (
+      !vernacularSelect ||
+      !btnEraAll ||
+      !btnEraYear ||
+      !yearSlider ||
+      !yearReadout ||
+      !btnReticulate ||
+      !btnL2 ||
+      !inspectorEl
+    ) {
+      return;
+    }
+
+    vernacularSelect.value = state.vernacularId;
+    btnEraAll.classList.toggle("active", state.eraMode === "all");
+    btnEraYear.classList.toggle("active", state.eraMode === "year");
+    yearSlider.disabled = state.eraMode === "all";
+    yearSlider.value = String(state.year);
+    yearReadout.textContent =
+      state.eraMode === "all" ? "All Eras" : `${state.year} CE`;
+
+    btnReticulate.classList.toggle("active", state.showReticulate);
+    btnL2.classList.toggle("active", state.showL2);
+    view.setReticulateVisible(state.showReticulate);
+    view.setL2Visible(state.showL2);
+
+    renderSubstrateChips();
+    renderGuildChips();
+
+    const vHighlight = computeVernacularHighlight();
+    const mHighlight = renderMrcaPanel();
+
+    const primaryIds = new Set<string>();
+    const mrcaIds = new Set<string>([...vHighlight.mrcaIds, ...mHighlight.mrcaIds]);
+    let dimOthers = false;
+
+    if (state.tracedAncestors.size > 0) {
+      dimOthers = true;
+      state.tracedAncestors.forEach((id) => primaryIds.add(id));
+    } else if (state.vernacularId) {
+      dimOthers = true;
+      vHighlight.activeIds.forEach((id) => primaryIds.add(id));
+    } else if (mHighlight.cladeIds.size > 0) {
+      dimOthers = true;
+      mHighlight.cladeIds.forEach((id) => primaryIds.add(id));
+    } else if (state.substrateFilter || state.guildFilter) {
+      dimOthers = true;
+      state.bundle.clades.forEach((c) => {
+        const subOk = !state.substrateFilter || c.substrate === state.substrateFilter;
+        const guildOk = !state.guildFilter || c.guild_ids.includes(state.guildFilter);
+        if (subOk && guildOk) {
+          primaryIds.add(c.id);
+        }
+      });
+      state.bundle.composites.forEach((cp) => {
+        const subOk = !state.substrateFilter;
+        const guildOk = !state.guildFilter || cp.guild_ids.includes(state.guildFilter);
+        if (subOk && guildOk) {
+          primaryIds.add(cp.id);
+        }
+      });
+      state.bundle.conditions.forEach((cd) => {
+        const subOk = !state.substrateFilter;
+        const guildOk = !state.guildFilter || cd.guild_ids.includes(state.guildFilter);
+        if (subOk && guildOk) {
+          primaryIds.add(cd.id);
+        }
+      });
+      state.bundle.appendices.forEach((ap) => {
+        const subOk = !state.substrateFilter || ap.substrate === state.substrateFilter;
+        const guildOk = !state.guildFilter;
+        if (subOk && guildOk) {
+          primaryIds.add(ap.id);
+        }
+      });
+    }
+
+    view.applyHighlight({
+      primaryIds,
+      mrcaIds,
+      selectedId: state.selectedId,
+      dimOthers,
+    });
+
+    renderInspector(
+      inspectorEl,
+      {
+        bundle: state.bundle,
+        selectedId: state.selectedId,
+        selectedKind: state.selectedKind,
+        mrcaSelection: state.mrcaSelection,
+        wasmReady: Boolean(state.atlas),
+      },
+      {
+        onSelectEntity(id) {
+          state.tracedAncestors.clear();
+          const isEdge = state.bundle.edges.some((e) => e.id === id);
+          state.selectedId = id;
+          state.selectedKind = isEdge ? "edge" : "node";
+          syncAll();
+        },
+        onShortcut(key) {
+          state.tracedAncestors.clear();
+          state.substrateFilter = "";
+          state.guildFilter = "";
+          if (key === "dragon-600") {
+            state.vernacularId = "FOO-VN-000001";
+            state.eraMode = "year";
+            state.year = 600;
+          } else if (key === "dragon-1400") {
+            state.vernacularId = "FOO-VN-000001";
+            state.eraMode = "year";
+            state.year = 1400;
+          } else if (key === "agi") {
+            state.vernacularId = "";
+            state.showReticulate = true;
+            state.selectedId = "FOO-RT-000003";
+            state.selectedKind = "node";
+          } else if (key === "vampire") {
+            state.vernacularId = "";
+            state.showL2 = true;
+            state.selectedId = "FOO-CD-000001";
+            state.selectedKind = "node";
+          } else if (key === "anomaly") {
+            state.vernacularId = "";
+            state.selectedId = "FOO-CL-000008";
+            state.selectedKind = "node";
+          }
+          syncAll();
+        },
+        onTraceLineage(cladeId) {
+          if (!state.atlas) {
+            return;
+          }
+          const ancestors = state.atlas.backboneAncestors(cladeId);
+          state.tracedAncestors = new Set(ancestors);
+          state.vernacularId = "";
+          syncAll();
+        },
+        onToggleMrcaClade(cladeId) {
+          toggleMrcaClade(cladeId);
+        },
+      },
+    );
+  }
+
+  // Wire static controls.
+  vernacularSelect.addEventListener("change", () => {
+    state.tracedAncestors.clear();
+    state.vernacularId = vernacularSelect.value;
+    syncAll();
+  });
+
+  btnEraAll.addEventListener("click", () => {
+    state.eraMode = "all";
+    syncAll();
+  });
+
+  btnEraYear.addEventListener("click", () => {
+    state.eraMode = "year";
+    syncAll();
+  });
+
+  yearSlider.addEventListener("input", () => {
+    state.eraMode = "year";
+    state.year = Number(yearSlider.value);
+    syncAll();
+  });
+
+  document.querySelectorAll<HTMLButtonElement>(".preset-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const targetYear = Number(btn.dataset.year);
+      if (Number.isFinite(targetYear)) {
+        state.eraMode = "year";
+        state.year = targetYear;
+        syncAll();
+      }
+    });
+  });
+
+  btnClearMrca.addEventListener("click", () => {
+    state.mrcaSelection.clear();
+    state.tracedAncestors.clear();
+    syncAll();
+  });
+
+  btnReticulate.addEventListener("click", () => {
+    state.showReticulate = !state.showReticulate;
+    syncAll();
+  });
+
+  btnL2.addEventListener("click", () => {
+    state.showL2 = !state.showL2;
+    syncAll();
+  });
+
+  btnFit.addEventListener("click", () => {
+    view.fit();
+  });
+
+  syncAll();
+  requestAnimationFrame(() => view.fit());
 }
 
 async function boot(): Promise<void> {
@@ -196,17 +612,54 @@ async function boot(): Promise<void> {
   if (!app) {
     return;
   }
-  renderCard(app, null);
+  mountShell(app);
+
+  let bundleJson: string;
+  let bundle: ResolvedBundle;
   try {
     const response = await fetch("./bundle.json");
     if (!response.ok) {
-      return;
+      throw new Error(`HTTP ${response.status} fetching ./bundle.json`);
     }
-    const bundle = (await response.json()) as ResolvedBundle;
-    renderCard(app, bundle);
-  } catch {
-    // Graceful fallback when running standalone without a built bundle.json.
+    bundleJson = await response.text();
+    bundle = JSON.parse(bundleJson) as ResolvedBundle;
+  } catch (err) {
+    const stage = document.querySelector<HTMLElement>(".stage");
+    if (stage) {
+      stage.insertAdjacentHTML(
+        "beforeend",
+        `<div class="stage-error">
+          <strong>無法載入 <code>./bundle.json</code></strong>
+          <p class="inspector-lead">請先執行 <code>pnpm --dir web run prepare-assets</code> 產生靜態資料包與 Wasm 模組。</p>
+          <p class="mono" style="color: var(--terracotta);">${esc(String(err))}</p>
+        </div>`,
+      );
+    }
+    return;
   }
+
+  let atlas: WasmAtlasHandle | null = null;
+  try {
+    atlas = await loadWasmAtlas(bundleJson);
+  } catch (err) {
+    console.warn("foo-wasm initialization skipped or failed:", err);
+  }
+
+  initAtlas({
+    bundle,
+    atlas,
+    showReticulate: true,
+    showL2: true,
+    selectedId: null,
+    selectedKind: "empty",
+    vernacularId: "",
+    eraMode: "all",
+    year: 600,
+    substrateFilter: "",
+    guildFilter: "",
+    mrcaSelection: new Set(),
+    tracedAncestors: new Set(),
+  });
 }
 
 void boot();

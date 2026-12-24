@@ -217,6 +217,14 @@ impl FooGraph {
         }
     }
 
+    /// Computes the DAG MRCA set and `PhylogeneticGrade` for an arbitrary set of clade IDs.
+    pub fn classify_clade_set(
+        &self,
+        clade_ids: &BTreeSet<CladeId>,
+    ) -> (PhylogeneticGrade, Vec<CladeId>) {
+        self.classify_targets(clade_ids, false)
+    }
+
     fn classify_targets(
         &self,
         clade_targets: &BTreeSet<CladeId>,
