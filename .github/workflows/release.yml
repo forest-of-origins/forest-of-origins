@@ -1,0 +1,224 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Optional version label for dry-run packaging (does not publish unless run on a v* tag)"
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build-binaries:
+    name: "Build (${{ matrix.target }})"
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            archive: tar.gz
+          - os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            archive: tar.gz
+          - os: macos-14
+            target: aarch64-apple-darwin
+            archive: tar.gz
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            archive: zip
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Determine archive tag
+        id: meta
+        shell: bash
+        env:
+          INPUT_TAG: ${{ inputs.release_tag }}
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            tag="${GITHUB_REF_NAME}"
+          elif [ -n "${INPUT_TAG}" ]; then
+            tag="${INPUT_TAG}"
+          else
+            tag="dryrun-${GITHUB_SHA::7}"
+          fi
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+      - name: Build foo-cli and foo-server
+        run: cargo build --release --locked --bin foo-cli --bin foo-server
+      - name: Package Unix archive
+        if: matrix.archive == 'tar.gz'
+        shell: bash
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          pkg="foo-cli-server-${TAG}-${TARGET}"
+          mkdir -p "dist-bin/${pkg}"
+          cp target/release/foo-cli target/release/foo-server LICENSE-MIT LICENSE-APACHE README.md "dist-bin/${pkg}/"
+          tar -czf "${pkg}.tar.gz" -C dist-bin "${pkg}"
+          ls -lh "${pkg}.tar.gz"
+      - name: Package Windows archive
+        if: matrix.archive == 'zip'
+        shell: pwsh
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          $pkg = "foo-cli-server-$env:TAG-$env:TARGET"
+          New-Item -ItemType Directory -Force -Path "dist-bin/$pkg" | Out-Null
+          Copy-Item target/release/foo-cli.exe, target/release/foo-server.exe, LICENSE-MIT, LICENSE-APACHE, README.md "dist-bin/$pkg/"
+          Compress-Archive -Path "dist-bin/$pkg" -DestinationPath "$pkg.zip" -Force
+          Get-Item "$pkg.zip" | Select-Object Name, Length
+      - uses: actions/upload-artifact@v4
+        with:
+          name: binaries-${{ matrix.target }}
+          path: |
+            foo-cli-server-*.tar.gz
+            foo-cli-server-*.zip
+          if-no-files-found: error
+
+  build-corpus-artifacts:
+    name: "Build Corpus, Schema, RDF & Audit Artifacts"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Determine archive tag
+        id: meta
+        env:
+          INPUT_TAG: ${{ inputs.release_tag }}
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            tag="${GITHUB_REF_NAME}"
+          elif [ -n "${INPUT_TAG}" ]; then
+            tag="${INPUT_TAG}"
+          else
+            tag="dryrun-${GITHUB_SHA::7}"
+          fi
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+      - name: Build release binaries
+        run: cargo build --release --locked --bin foo-cli --bin foo-server
+      - name: Generate canonical corpus, RDF, SQLite, schema, Datalog, and audit artifacts
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          mkdir -p release-artifacts
+          ./target/release/foo-cli validate data
+          ./target/release/foo-cli build-bundle --data data --out release-artifacts/bundle.json
+          ./target/release/foo-cli build-index --data data --out release-artifacts/foo-index.sqlite
+          ./target/release/foo-cli export-rdf --data data --format turtle --out release-artifacts/foo-corpus.ttl
+          ./target/release/foo-cli export-rdf --data data --format ntriples --out release-artifacts/foo-corpus.nt
+          ./target/release/foo-cli export-rdf --data data --format jsonld --out release-artifacts/foo-corpus.jsonld
+          ./target/release/foo-cli export-rdf --tbox-only --format turtle --out release-artifacts/foo-ontology.ttl
+          ./target/release/foo-cli export-schema --out release-artifacts/foo-spec.schema.json
+          ./target/release/foo-server export-openapi --out release-artifacts/openapi.json
+          ./target/release/foo-cli reason --data data --format json > release-artifacts/foo-datalog.json
+          ./target/release/foo-cli audit --data data --out release-artifacts/foo-audit.json
+          cp LICENSE-DATA-CC-BY-4.0 release-artifacts/
+          tar -czf "foo-corpus-${TAG}.tar.gz" -C release-artifacts .
+          mv "foo-corpus-${TAG}.tar.gz" release-artifacts/
+          rm -f release-artifacts/LICENSE-DATA-CC-BY-4.0
+          ls -lh release-artifacts/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: corpus-artifacts
+          path: release-artifacts/*
+          if-no-files-found: error
+
+  publish-release:
+    name: "Publish GitHub Release"
+    needs: [build-binaries, build-corpus-artifacts]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist-release
+          merge-multiple: true
+      - name: Compute and verify SHA256SUMS.txt
+        run: |
+          cd dist-release
+          mapfile -t files < <(LC_ALL=C ls -1 | sort)
+          LC_ALL=C sha256sum "${files[@]}" > SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - name: Compose release notes from audit report
+        run: |
+          {
+            echo "### Canonical Corpus & 4-Engine Audit Summary"
+            echo ""
+            jq -r '
+              "- **Schema version**: `\(.schema_version)`",
+              "- **Counts**: roots=\(.entity_counts.roots), clades=\(.entity_counts.clades), edges=\(.entity_counts.edges), composites=\(.entity_counts.composites), agents=\(.entity_counts.agents), conditions=\(.entity_counts.conditions), appendices=\(.entity_counts.appendices), guilds=\(.entity_counts.guilds), evidence=\(.entity_counts.evidence), vernaculars=\(.entity_counts.vernaculars)",
+              "- **RDF / Datalog invariants**: \(.rdf_triples) triples, \(.rdf_invariants_passed) SPARQL checks passed, \(.datalog_invariants_passed) Datalog checks passed",
+              "- **Canonical Bundle SHA-256**: `\(.digests.canonical_bundle_sha256)`",
+              "- **Ontology TBox SHA-256**: `\(.digests.tbox_ontology_sha256)`",
+              "- **RDF N-Triples SHA-256**: `\(.digests.rdf_ntriples_sha256)`",
+              "- **Datalog Closure SHA-256**: `\(.digests.datalog_closure_sha256)`"
+            ' dist-release/foo-audit.json
+            echo ""
+            echo "Verify downloads with \`sha256sum -c SHA256SUMS.txt\`."
+            echo "Container image: \`ghcr.io/${{ github.repository }}:${{ github.ref_name }}\`"
+          } > release-notes.md
+          cat release-notes.md
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "${TAG}" dist-release/* \
+            --repo "${GITHUB_REPOSITORY}" \
+            --title "Forest of Origins ${TAG}" \
+            --notes-file release-notes.md \
+            --generate-notes
+
+  publish-container:
+    name: "Build & Push Container Image (GHCR)"
+    needs: [build-corpus-artifacts]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        if: startsWith(github.ref, 'refs/tags/v')
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=ref,event=tag
+            type=semver,pattern={{version}}
+            type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
+            type=sha,enable=${{ !startsWith(github.ref, 'refs/tags/v') }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          push: ${{ startsWith(github.ref, 'refs/tags/v') }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

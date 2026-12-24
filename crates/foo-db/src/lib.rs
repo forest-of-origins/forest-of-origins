@@ -290,7 +290,8 @@ impl FooDatabase {
         Ok(Self { pool })
     }
 
-    /// Opens a file-backed SQLite database, creating and enabling WAL mode when `writable` is `true`.
+    /// Opens a file-backed SQLite database. Writable opens use `DELETE` journal mode so finished
+    /// indexes are self-contained single files safe for read-only container mounts without `-wal`/`-shm` sidecars.
     pub async fn open_file(path: &Path, writable: bool) -> Result<Self, DbError> {
         if writable
             && let Some(parent) = path.parent()
@@ -304,7 +305,7 @@ impl FooDatabase {
             .create_if_missing(writable)
             .read_only(!writable);
         if writable {
-            opts = opts.journal_mode(SqliteJournalMode::Wal);
+            opts = opts.journal_mode(SqliteJournalMode::Delete);
         }
 
         let max_conns = if writable { 1 } else { 4 };
@@ -1297,6 +1298,69 @@ mod tests {
                 .mapped_vernaculars
                 .iter()
                 .any(|v| v.id == "FOO-VN-000001")
+        );
+    }
+
+    #[tokio::test]
+    async fn readonly_open_works_without_wal_sidecars() {
+        let bundle = load_repo_bundle();
+        let unique = format!(
+            "foo-db-ro-test-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .expect("system clock")
+                .as_nanos()
+        );
+        let tmp_dir = std::env::temp_dir().join(unique);
+        let db_path = tmp_dir.join("foo-index.sqlite");
+        let wal_path = std::path::PathBuf::from(format!("{}-wal", db_path.display()));
+        let shm_path = std::path::PathBuf::from(format!("{}-shm", db_path.display()));
+
+        let writer = FooDatabase::open_file(&db_path, true)
+            .await
+            .expect("open writable sqlite index");
+        writer
+            .rebuild_from_bundle(&bundle)
+            .await
+            .expect("rebuild file index");
+        writer.pool.close().await;
+
+        assert!(db_path.exists());
+        assert!(!wal_path.exists(), "unexpected WAL sidecar at {wal_path:?}");
+        assert!(!shm_path.exists(), "unexpected SHM sidecar at {shm_path:?}");
+
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::set_permissions(&db_path, fs::Permissions::from_mode(0o444))
+                .expect("chmod db read-only");
+            fs::set_permissions(&tmp_dir, fs::Permissions::from_mode(0o555))
+                .expect("chmod dir read-only");
+        }
+
+        let reader_result = async {
+            let reader = FooDatabase::open_file(&db_path, false).await?;
+            let stats = reader.stats().await?;
+            let hits = reader.search("Quetzalcoatl", None, 10).await?;
+            reader.pool.close().await;
+            Ok::<_, DbError>((stats, hits))
+        }
+        .await;
+
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let _ = fs::set_permissions(&tmp_dir, fs::Permissions::from_mode(0o755));
+            let _ = fs::set_permissions(&db_path, fs::Permissions::from_mode(0o644));
+        }
+        let _ = fs::remove_dir_all(&tmp_dir);
+
+        let (stats, hits) = reader_result.expect("read-only open and search should succeed");
+        assert_eq!(stats.clades, 26);
+        assert!(
+            hits.iter().any(|h| h.id == "FOO-CP-000006"),
+            "expected FOO-CP-000006 in {hits:?}"
         );
     }
 }
