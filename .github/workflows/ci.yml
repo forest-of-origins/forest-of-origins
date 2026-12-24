@@ -49,6 +49,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: cargo run -p foo-cli -- export-schema --out schemas/foo-spec.schema.json
+      - run: cargo run -p foo-server -- export-openapi --out schemas/openapi.json
       - run: cargo test -p foo-core
       - run: git diff --exit-code schemas/ web/src/generated/
 
@@ -70,6 +71,7 @@ jobs:
       - run: taplo check
       - run: cargo run -p foo-cli -- validate data
       - run: cargo run -p foo-cli -- build-bundle --data data --out /tmp/bundle.json
+      - run: cargo run -p foo-cli -- build-index --data data --out /tmp/foo-index.sqlite
 
   wasm-and-web:
     name: "Gate 5: Wasm & Web Build"

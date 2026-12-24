@@ -5,6 +5,8 @@ members = [
   "crates/foo-graph",
   "crates/foo-cli",
   "crates/foo-wasm",
+  "crates/foo-db",
+  "crates/foo-server",
 ]
 
 [workspace.package]
@@ -28,6 +30,7 @@ must_use_candidate = "allow"
 [workspace.dependencies]
 foo-core = { path = "crates/foo-core" }
 foo-graph = { path = "crates/foo-graph" }
+foo-db = { path = "crates/foo-db" }
 serde = { version = "1", features = [ "derive" ] }
 serde_json = "1"
 schemars = "1"
@@ -38,3 +41,18 @@ clap = { version = "4", features = [ "derive" ] }
 toml = "0.8"
 wasm-bindgen = "0.2.130"
 walkdir = "2"
+sqlx = { version = "0.9", default-features = false, features = [
+  "runtime-tokio",
+  "sqlite",
+] }
+tokio = { version = "1", features = [
+  "macros",
+  "rt-multi-thread",
+  "net",
+  "signal",
+] }
+axum = "0.8"
+utoipa = { version = "6", features = [ "axum_extras" ] }
+tower = "0.5"
+tower-http = { version = "0.7", features = [ "cors" ] }
+http-body-util = "0.1"

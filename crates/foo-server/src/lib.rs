@@ -1,0 +1,1026 @@
+//! Read-only REST API (`axum 0.8` + `utoipa 6.0` `OpenAPI` 3.1) backed by `foo-db` and `foo-graph`.
+
+use std::collections::BTreeSet;
+use std::path::Path;
+use std::sync::Arc;
+
+use axum::extract::{Path as AxumPath, Query, State};
+use axum::http::StatusCode;
+use axum::response::{Html, IntoResponse, Response};
+use axum::routing::{get, post};
+use axum::{Json, Router};
+use foo_core::{CladeId, RawVernacularInput, ResolvedVernacular};
+use foo_db::{DbError, EntityDetail, EntityFilter, EntitySummary, FooDatabase, SearchHit};
+use foo_graph::{FooGraph, GraphError};
+use serde::{Deserialize, Serialize};
+use thiserror::Error;
+use tower_http::cors::CorsLayer;
+use utoipa::{IntoParams, OpenApi, ToSchema};
+
+/// Shared runtime state holding the read-only SQLite index and in-memory `FooGraph`.
+#[derive(Clone)]
+pub struct AppState {
+    pub db: FooDatabase,
+    pub graph: Arc<FooGraph>,
+    pub raw_vernaculars: Arc<Vec<RawVernacularInput>>,
+    pub known_clades: Arc<BTreeSet<String>>,
+}
+
+/// Errors raised during server state initialization.
+#[derive(Debug, Error)]
+pub enum ServerInitError {
+    #[error("database error: {0}")]
+    Db(#[from] DbError),
+    #[error("graph initialization error: {0}")]
+    Graph(#[from] GraphError),
+}
+
+impl AppState {
+    /// Initializes API state from an existing [`FooDatabase`] handle.
+    pub async fn from_db(db: FooDatabase) -> Result<Self, ServerInitError> {
+        let bundle = db.load_bundle().await?;
+        let raw_doc = bundle.to_raw_document();
+        let known_clades: BTreeSet<String> =
+            raw_doc.clades.iter().map(|c| c.id.0.clone()).collect();
+        let graph = FooGraph::from_document(&raw_doc)?;
+        Ok(Self {
+            db,
+            graph: Arc::new(graph),
+            raw_vernaculars: Arc::new(raw_doc.vernaculars),
+            known_clades: Arc::new(known_clades),
+        })
+    }
+
+    /// Opens a read-only SQLite FTS5 index file and builds the live graph engine.
+    pub async fn open_sqlite(path: &Path) -> Result<Self, ServerInitError> {
+        let db = FooDatabase::open_file(path, false).await?;
+        Self::from_db(db).await
+    }
+}
+
+/// Structured JSON error envelope returned by all API endpoints.
+#[derive(Debug, Serialize, ToSchema)]
+pub struct ErrorResponse {
+    pub error: String,
+    pub message: String,
+}
+
+#[derive(Debug)]
+enum ApiError {
+    BadRequest(String),
+    NotFound(String),
+    Internal(String),
+}
+
+impl IntoResponse for ApiError {
+    fn into_response(self) -> Response {
+        let (status, error, message) = match self {
+            Self::BadRequest(msg) => (StatusCode::BAD_REQUEST, "bad_request", msg),
+            Self::NotFound(msg) => (StatusCode::NOT_FOUND, "not_found", msg),
+            Self::Internal(msg) => (StatusCode::INTERNAL_SERVER_ERROR, "internal_error", msg),
+        };
+        (
+            status,
+            Json(ErrorResponse {
+                error: error.to_owned(),
+                message,
+            }),
+        )
+            .into_response()
+    }
+}
+
+impl From<DbError> for ApiError {
+    fn from(err: DbError) -> Self {
+        Self::Internal(err.to_string())
+    }
+}
+
+/// Index counts exposed by `/health`.
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+pub struct StatsDto {
+    pub schema_version: String,
+    pub substrates: u64,
+    pub environments: u64,
+    pub roots: u64,
+    pub clades: u64,
+    pub edges: u64,
+    pub composites: u64,
+    pub agents: u64,
+    pub conditions: u64,
+    pub appendices: u64,
+    pub guilds: u64,
+    pub evidence: u64,
+    pub vernaculars: u64,
+    pub fts_documents: u64,
+}
+
+impl From<foo_db::IndexStats> for StatsDto {
+    fn from(s: foo_db::IndexStats) -> Self {
+        Self {
+            schema_version: s.schema_version,
+            substrates: s.substrates,
+            environments: s.environments,
+            roots: s.roots,
+            clades: s.clades,
+            edges: s.edges,
+            composites: s.composites,
+            agents: s.agents,
+            conditions: s.conditions,
+            appendices: s.appendices,
+            guilds: s.guilds,
+            evidence: s.evidence,
+            vernaculars: s.vernaculars,
+            fts_documents: s.fts_documents,
+        }
+    }
+}
+
+/// Health response returned by `GET /health`.
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+pub struct HealthResponse {
+    pub status: String,
+    pub stats: StatsDto,
+}
+
+/// Summary DTO for L1/L2 entities.
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+pub struct EntitySummaryDto {
+    pub id: String,
+    pub kind: String,
+    pub layer: String,
+    pub name: String,
+    pub name_zh: Option<String>,
+    pub root_id: Option<String>,
+    pub substrate: Option<String>,
+    pub environment: Option<String>,
+    pub epistemic_status: Option<String>,
+    pub summary: String,
+}
+
+impl From<EntitySummary> for EntitySummaryDto {
+    fn from(s: EntitySummary) -> Self {
+        Self {
+            id: s.id,
+            kind: s.kind,
+            layer: s.layer,
+            name: s.name,
+            name_zh: s.name_zh,
+            root_id: s.root_id,
+            substrate: s.substrate,
+            environment: s.environment,
+            epistemic_status: s.epistemic_status,
+            summary: s.summary,
+        }
+    }
+}
+
+/// Reverse vernacular reference attached to an entity detail response.
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+pub struct VernacularSummaryDto {
+    pub id: String,
+    pub term: String,
+    pub language_or_culture: String,
+    pub computed_grade: String,
+}
+
+/// Full entity detail DTO with incident edges and reverse vernacular mappings.
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+pub struct EntityDetailDto {
+    pub summary: EntitySummaryDto,
+    pub payload: serde_json::Value,
+    pub guild_ids: Vec<String>,
+    pub outgoing_edges: Vec<serde_json::Value>,
+    pub incoming_edges: Vec<serde_json::Value>,
+    pub mapped_vernaculars: Vec<VernacularSummaryDto>,
+}
+
+impl TryFrom<EntityDetail> for EntityDetailDto {
+    type Error = serde_json::Error;
+
+    fn try_from(detail: EntityDetail) -> Result<Self, Self::Error> {
+        let mut outgoing_edges = Vec::with_capacity(detail.outgoing_edges.len());
+        for edge in detail.outgoing_edges {
+            outgoing_edges.push(serde_json::to_value(edge)?);
+        }
+        let mut incoming_edges = Vec::with_capacity(detail.incoming_edges.len());
+        for edge in detail.incoming_edges {
+            incoming_edges.push(serde_json::to_value(edge)?);
+        }
+        Ok(Self {
+            summary: detail.summary.into(),
+            payload: detail.payload,
+            guild_ids: detail.guild_ids,
+            outgoing_edges,
+            incoming_edges,
+            mapped_vernaculars: detail
+                .mapped_vernaculars
+                .into_iter()
+                .map(|v| VernacularSummaryDto {
+                    id: v.id,
+                    term: v.term,
+                    language_or_culture: v.language_or_culture,
+                    computed_grade: v.computed_grade,
+                })
+                .collect(),
+        })
+    }
+}
+
+/// Search hit DTO returned by `GET /api/v1/search`.
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+pub struct SearchHitDto {
+    pub id: String,
+    pub kind: String,
+    pub title: String,
+    pub subtitle: String,
+    pub snippet: String,
+    pub score: f64,
+}
+
+impl From<SearchHit> for SearchHitDto {
+    fn from(h: SearchHit) -> Self {
+        Self {
+            id: h.id,
+            kind: h.kind,
+            title: h.title,
+            subtitle: h.subtitle,
+            snippet: h.snippet,
+            score: h.score,
+        }
+    }
+}
+
+/// Query parameters for `GET /api/v1/entities`.
+#[derive(Debug, Deserialize, IntoParams)]
+pub struct EntityQuery {
+    pub kind: Option<String>,
+    pub root_id: Option<String>,
+    pub substrate: Option<String>,
+    pub environment: Option<String>,
+    pub guild_id: Option<String>,
+    pub epistemic_status: Option<String>,
+    pub limit: Option<u32>,
+    pub offset: Option<u32>,
+}
+
+/// Query parameters for `GET /api/v1/search`.
+#[derive(Debug, Deserialize, IntoParams)]
+pub struct SearchQuery {
+    pub q: String,
+    pub kind: Option<String>,
+    pub limit: Option<u32>,
+}
+
+/// Query parameters for `GET /api/v1/vernaculars`.
+#[derive(Debug, Deserialize, IntoParams)]
+pub struct VernacularListQuery {
+    pub grade: Option<String>,
+}
+
+/// Query parameters for `GET /api/v1/vernaculars/{id}/resolve`.
+#[derive(Debug, Deserialize, IntoParams)]
+pub struct VernacularResolveQuery {
+    pub year: Option<i32>,
+}
+
+/// Response returned by `GET /api/v1/vernaculars/{id}/resolve`.
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+pub struct VernacularResolveResponse {
+    pub year: Option<i32>,
+    pub resolved: serde_json::Value,
+    pub active_target_ids: Vec<String>,
+}
+
+/// Response returned by `GET /api/v1/graph/ancestors/{clade_id}`.
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+pub struct AncestorsResponse {
+    pub clade_id: String,
+    pub ancestor_clade_ids: Vec<String>,
+}
+
+/// Request body for `POST /api/v1/graph/mrca`.
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct MrcaRequest {
+    pub clade_ids: Vec<String>,
+}
+
+/// Response body for `POST /api/v1/graph/mrca`.
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+pub struct MrcaResponse {
+    pub clade_ids: Vec<String>,
+    pub grade: String,
+    pub mrca_clade_ids: Vec<String>,
+}
+
+/// Search envelope returned by `GET /api/v1/search`.
+#[derive(Debug, Serialize, Deserialize, ToSchema)]
+pub struct SearchResponse {
+    pub query: String,
+    pub total: usize,
+    pub items: Vec<SearchHitDto>,
+}
+
+#[utoipa::path(
+    get,
+    path = "/health",
+    tag = "System",
+    responses(
+        (status = 200, description = "Service health and index statistics", body = HealthResponse),
+        (status = 500, description = "Internal error", body = ErrorResponse)
+    )
+)]
+async fn health(State(state): State<AppState>) -> Result<Json<HealthResponse>, ApiError> {
+    let index_stats = state.db.stats().await?;
+    Ok(Json(HealthResponse {
+        status: "ok".to_owned(),
+        stats: index_stats.into(),
+    }))
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/v1/openapi.json",
+    tag = "System",
+    responses(
+        (status = 200, description = "OpenAPI 3.1 specification document", body = serde_json::Value)
+    )
+)]
+async fn openapi_json() -> Json<utoipa::openapi::OpenApi> {
+    Json(ApiDoc::openapi())
+}
+
+async fn docs_html() -> Html<&'static str> {
+    Html(
+        r#"<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Forest of Origins API · OpenAPI 3.1</title>
+  <style>
+    body { margin: 0; background: #0e1f1a; color: #e8efe9; font-family: Inter, "Noto Sans TC", system-ui, sans-serif; line-height: 1.55; }
+    main { max-width: 860px; margin: 2.5rem auto; padding: 1.5rem 2rem; background: #132721; border: 1px solid rgba(229,181,103,0.35); border-radius: 10px; }
+    h1 { margin: 0 0 0.4rem; color: #e5b567; font-family: Georgia, serif; }
+    a { color: #7fd1b9; }
+    table { width: 100%; border-collapse: collapse; margin-top: 1.25rem; font-size: 0.9rem; }
+    th, td { text-align: left; padding: 0.55rem 0.65rem; border-bottom: 1px solid rgba(229,181,103,0.16); }
+    th { color: #e5b567; font-family: monospace; font-size: 0.8rem; }
+    code { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 0.84rem; color: #7fd1b9; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>《起源之林》 Forest of Origins API</h1>
+    <p>Phase 2 read-only REST API backed by SQLite FTS5 (<code>foo-db</code>) and live <code>petgraph</code> DAG queries (<code>foo-graph</code>).</p>
+    <p>Machine-readable spec: <a href="/api/v1/openapi.json"><code>GET /api/v1/openapi.json</code></a></p>
+    <table>
+      <thead><tr><th>METHOD</th><th>PATH</th><th>DESCRIPTION</th></tr></thead>
+      <tbody>
+        <tr><td>GET</td><td><code>/health</code></td><td>Health status &amp; SQLite index statistics</td></tr>
+        <tr><td>GET</td><td><code>/api/v1/bundle</code></td><td>Full canonical ResolvedBundle snapshot</td></tr>
+        <tr><td>GET</td><td><code>/api/v1/vocab/substrates</code></td><td>L0 physical substrates registry</td></tr>
+        <tr><td>GET</td><td><code>/api/v1/vocab/environments</code></td><td>L0 plane environments registry</td></tr>
+        <tr><td>GET</td><td><code>/api/v1/vocab/guilds</code></td><td>L3 ecological guild tags</td></tr>
+        <tr><td>GET</td><td><code>/api/v1/evidence</code></td><td>L4 historical/observational evidence records</td></tr>
+        <tr><td>GET</td><td><code>/api/v1/entities</code></td><td>Filter L1/L2 entities by kind/root/substrate/environment/guild/status</td></tr>
+        <tr><td>GET</td><td><code>/api/v1/entities/{id}</code></td><td>Entity detail with edges &amp; reverse vernacular links</td></tr>
+        <tr><td>GET</td><td><code>/api/v1/search?q=...</code></td><td>Ranked SQLite FTS5 + CJK/ID fallback search</td></tr>
+        <tr><td>GET</td><td><code>/api/v1/vernaculars</code></td><td>List resolved vernacular terms (optional grade filter)</td></tr>
+        <tr><td>GET</td><td><code>/api/v1/vernaculars/{id}/resolve?year=...</code></td><td>Live temporal vernacular resolution via FooGraph</td></tr>
+        <tr><td>GET</td><td><code>/api/v1/graph/ancestors/{clade_id}</code></td><td>Inclusive backbone ancestor clades</td></tr>
+        <tr><td>POST</td><td><code>/api/v1/graph/mrca</code></td><td>Compute DAG MRCA &amp; PhylogeneticGrade for clade_ids</td></tr>
+      </tbody>
+    </table>
+  </main>
+</body>
+</html>
+"#,
+    )
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/v1/bundle",
+    tag = "Corpus",
+    responses(
+        (status = 200, description = "Full ResolvedBundle JSON snapshot", body = serde_json::Value),
+        (status = 500, description = "Internal error", body = ErrorResponse)
+    )
+)]
+async fn get_bundle(State(state): State<AppState>) -> Result<Json<serde_json::Value>, ApiError> {
+    let bundle = state.db.load_bundle().await?;
+    let value = serde_json::to_value(bundle).map_err(|e| ApiError::Internal(e.to_string()))?;
+    Ok(Json(value))
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/v1/vocab/substrates",
+    tag = "Vocabulary",
+    responses((status = 200, description = "L0 substrates list", body = Vec<serde_json::Value>))
+)]
+async fn list_substrates(
+    State(state): State<AppState>,
+) -> Result<Json<Vec<serde_json::Value>>, ApiError> {
+    let items = state.db.list_substrates().await?;
+    let values = items
+        .into_iter()
+        .map(serde_json::to_value)
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|e| ApiError::Internal(e.to_string()))?;
+    Ok(Json(values))
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/v1/vocab/environments",
+    tag = "Vocabulary",
+    responses((status = 200, description = "L0 plane environments list", body = Vec<serde_json::Value>))
+)]
+async fn list_environments(
+    State(state): State<AppState>,
+) -> Result<Json<Vec<serde_json::Value>>, ApiError> {
+    let items = state.db.list_environments().await?;
+    let values = items
+        .into_iter()
+        .map(serde_json::to_value)
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|e| ApiError::Internal(e.to_string()))?;
+    Ok(Json(values))
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/v1/vocab/guilds",
+    tag = "Vocabulary",
+    responses((status = 200, description = "L3 ecological guilds list", body = Vec<serde_json::Value>))
+)]
+async fn list_guilds(
+    State(state): State<AppState>,
+) -> Result<Json<Vec<serde_json::Value>>, ApiError> {
+    let items = state.db.list_guilds().await?;
+    let values = items
+        .into_iter()
+        .map(serde_json::to_value)
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|e| ApiError::Internal(e.to_string()))?;
+    Ok(Json(values))
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/v1/evidence",
+    tag = "Corpus",
+    responses((status = 200, description = "L4 evidence records list", body = Vec<serde_json::Value>))
+)]
+async fn list_evidence(
+    State(state): State<AppState>,
+) -> Result<Json<Vec<serde_json::Value>>, ApiError> {
+    let items = state.db.list_evidence().await?;
+    let values = items
+        .into_iter()
+        .map(serde_json::to_value)
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|e| ApiError::Internal(e.to_string()))?;
+    Ok(Json(values))
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/v1/entities",
+    tag = "Entities",
+    params(EntityQuery),
+    responses(
+        (status = 200, description = "Filtered L1/L2 entity summaries", body = Vec<EntitySummaryDto>),
+        (status = 500, description = "Internal error", body = ErrorResponse)
+    )
+)]
+async fn list_entities(
+    State(state): State<AppState>,
+    Query(query): Query<EntityQuery>,
+) -> Result<Json<Vec<EntitySummaryDto>>, ApiError> {
+    let filter = EntityFilter {
+        kind: query.kind,
+        root_id: query.root_id,
+        substrate: query.substrate,
+        environment: query.environment,
+        guild_id: query.guild_id,
+        epistemic_status: query.epistemic_status,
+        limit: query.limit,
+        offset: query.offset,
+    };
+    let rows = state.db.list_entities(&filter).await?;
+    Ok(Json(rows.into_iter().map(Into::into).collect()))
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/v1/entities/{id}",
+    tag = "Entities",
+    params(("id" = String, Path, description = "Entity ID (e.g., FOO-CL-000012)")),
+    responses(
+        (status = 200, description = "Entity detail with incident edges and reverse vernaculars", body = EntityDetailDto),
+        (status = 404, description = "Entity not found", body = ErrorResponse)
+    )
+)]
+async fn get_entity(
+    State(state): State<AppState>,
+    AxumPath(id): AxumPath<String>,
+) -> Result<Json<EntityDetailDto>, ApiError> {
+    let detail = state
+        .db
+        .get_entity(&id)
+        .await?
+        .ok_or_else(|| ApiError::NotFound(format!("entity '{id}' not found")))?;
+    let dto = EntityDetailDto::try_from(detail).map_err(|e| ApiError::Internal(e.to_string()))?;
+    Ok(Json(dto))
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/v1/search",
+    tag = "Search",
+    params(SearchQuery),
+    responses(
+        (status = 200, description = "Ranked FTS5 + fallback search results", body = SearchResponse),
+        (status = 400, description = "Empty query", body = ErrorResponse)
+    )
+)]
+async fn search(
+    State(state): State<AppState>,
+    Query(query): Query<SearchQuery>,
+) -> Result<Json<SearchResponse>, ApiError> {
+    let q = query.q.trim().to_owned();
+    if q.is_empty() {
+        return Err(ApiError::BadRequest(
+            "query parameter 'q' must not be empty".to_owned(),
+        ));
+    }
+    let limit = query.limit.unwrap_or(20);
+    let hits = state.db.search(&q, query.kind.as_deref(), limit).await?;
+    let items: Vec<SearchHitDto> = hits.into_iter().map(Into::into).collect();
+    Ok(Json(SearchResponse {
+        query: q,
+        total: items.len(),
+        items,
+    }))
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/v1/vernaculars",
+    tag = "Vernaculars",
+    params(VernacularListQuery),
+    responses((status = 200, description = "Resolved vernacular terms", body = Vec<serde_json::Value>))
+)]
+async fn list_vernaculars(
+    State(state): State<AppState>,
+    Query(query): Query<VernacularListQuery>,
+) -> Result<Json<Vec<serde_json::Value>>, ApiError> {
+    let items: Vec<ResolvedVernacular> = state.db.list_vernaculars(query.grade.as_deref()).await?;
+    let values = items
+        .into_iter()
+        .map(serde_json::to_value)
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|e| ApiError::Internal(e.to_string()))?;
+    Ok(Json(values))
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/v1/vernaculars/{id}/resolve",
+    tag = "Vernaculars",
+    params(
+        ("id" = String, Path, description = "Vernacular ID (e.g., FOO-VN-000005)"),
+        VernacularResolveQuery
+    ),
+    responses(
+        (status = 200, description = "Live temporal vernacular resolution", body = VernacularResolveResponse),
+        (status = 404, description = "Vernacular not found", body = ErrorResponse)
+    )
+)]
+async fn resolve_vernacular(
+    State(state): State<AppState>,
+    AxumPath(id): AxumPath<String>,
+    Query(query): Query<VernacularResolveQuery>,
+) -> Result<Json<VernacularResolveResponse>, ApiError> {
+    let raw = state
+        .raw_vernaculars
+        .iter()
+        .find(|v| v.id.0 == id)
+        .ok_or_else(|| ApiError::NotFound(format!("vernacular '{id}' not found")))?;
+
+    let resolved = state.graph.resolve_vernacular_at_year(raw, query.year);
+    let mut active_target_ids = BTreeSet::new();
+    for mapping in &raw.mappings {
+        if let Some(y) = query.year
+            && !mapping.era_span.contains_year(y)
+        {
+            continue;
+        }
+        let target_id = match &mapping.target {
+            foo_core::VernacularTargetRef::Clade(cid) => &cid.0,
+            foo_core::VernacularTargetRef::Composite(cid) => &cid.0,
+            foo_core::VernacularTargetRef::Condition(cid) => &cid.0,
+            foo_core::VernacularTargetRef::Appendix(aid) => &aid.0,
+        };
+        active_target_ids.insert(target_id.clone());
+    }
+
+    let resolved_json =
+        serde_json::to_value(resolved).map_err(|e| ApiError::Internal(e.to_string()))?;
+    Ok(Json(VernacularResolveResponse {
+        year: query.year,
+        resolved: resolved_json,
+        active_target_ids: active_target_ids.into_iter().collect(),
+    }))
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/v1/graph/ancestors/{clade_id}",
+    tag = "Graph",
+    params(("clade_id" = String, Path, description = "Clade ID (e.g., FOO-CL-000012)")),
+    responses(
+        (status = 200, description = "Inclusive backbone ancestor clades", body = AncestorsResponse),
+        (status = 404, description = "Clade not found", body = ErrorResponse)
+    )
+)]
+async fn get_ancestors(
+    State(state): State<AppState>,
+    AxumPath(clade_id): AxumPath<String>,
+) -> Result<Json<AncestorsResponse>, ApiError> {
+    if !state.known_clades.contains(&clade_id) {
+        return Err(ApiError::NotFound(format!("clade '{clade_id}' not found")));
+    }
+    let ancestors: Vec<String> = state
+        .graph
+        .backbone_ancestors(&CladeId(clade_id.clone()))
+        .into_iter()
+        .map(|id| id.0)
+        .collect();
+    Ok(Json(AncestorsResponse {
+        clade_id,
+        ancestor_clade_ids: ancestors,
+    }))
+}
+
+#[utoipa::path(
+    post,
+    path = "/api/v1/graph/mrca",
+    tag = "Graph",
+    request_body = MrcaRequest,
+    responses(
+        (status = 200, description = "Computed DAG MRCA and PhylogeneticGrade", body = MrcaResponse),
+        (status = 400, description = "Empty or unknown clade IDs", body = ErrorResponse)
+    )
+)]
+async fn compute_mrca(
+    State(state): State<AppState>,
+    Json(req): Json<MrcaRequest>,
+) -> Result<Json<MrcaResponse>, ApiError> {
+    if req.clade_ids.is_empty() {
+        return Err(ApiError::BadRequest(
+            "clade_ids must contain at least 1 clade ID".to_owned(),
+        ));
+    }
+    let mut set = BTreeSet::new();
+    for id in &req.clade_ids {
+        if !state.known_clades.contains(id) {
+            return Err(ApiError::BadRequest(format!("unknown clade ID '{id}'")));
+        }
+        set.insert(CladeId(id.clone()));
+    }
+
+    let (grade, mrca) = state.graph.classify_clade_set(&set);
+    let grade_str = serde_json::to_value(grade)
+        .ok()
+        .and_then(|v| v.as_str().map(str::to_owned))
+        .unwrap_or_else(|| "NON_PHYLOGENETIC".to_owned());
+
+    Ok(Json(MrcaResponse {
+        clade_ids: req.clade_ids,
+        grade: grade_str,
+        mrca_clade_ids: mrca.into_iter().map(|id| id.0).collect(),
+    }))
+}
+
+/// Canonical `OpenAPI` 3.1 document generated at compile time by `utoipa`.
+#[derive(OpenApi)]
+#[openapi(
+    info(
+        title = "Forest of Origins (FOO-Spec) API",
+        version = "0.1.0",
+        description = "Read-only Phase 2 REST API backed by SQLite FTS5 (`foo-db`) and live `petgraph` DAG resolution (`foo-graph`)."
+    ),
+    paths(
+        health,
+        openapi_json,
+        get_bundle,
+        list_substrates,
+        list_environments,
+        list_guilds,
+        list_evidence,
+        list_entities,
+        get_entity,
+        search,
+        list_vernaculars,
+        resolve_vernacular,
+        get_ancestors,
+        compute_mrca,
+    ),
+    components(
+        schemas(
+            ErrorResponse,
+            StatsDto,
+            HealthResponse,
+            EntitySummaryDto,
+            VernacularSummaryDto,
+            EntityDetailDto,
+            SearchHitDto,
+            SearchResponse,
+            VernacularResolveResponse,
+            AncestorsResponse,
+            MrcaRequest,
+            MrcaResponse,
+        )
+    ),
+    tags(
+        (name = "System", description = "Service health and OpenAPI specification"),
+        (name = "Corpus", description = "Canonical ResolvedBundle and L4 evidence"),
+        (name = "Vocabulary", description = "L0/L3 controlled vocabularies"),
+        (name = "Entities", description = "L1/L2 entity filtering and detail lookup"),
+        (name = "Search", description = "SQLite FTS5 + CJK/ID search"),
+        (name = "Vernaculars", description = "L4 vernacular terms and live temporal slicing"),
+        (name = "Graph", description = "Live petgraph backbone ancestor and MRCA queries")
+    )
+)]
+pub struct ApiDoc;
+
+/// Builds the complete `axum 0.8` read-only API router with permissive CORS.
+pub fn build_router(state: AppState) -> Router {
+    Router::new()
+        .route("/health", get(health))
+        .route("/api/v1/openapi.json", get(openapi_json))
+        .route("/api/v1/docs", get(docs_html))
+        .route("/api/v1/bundle", get(get_bundle))
+        .route("/api/v1/vocab/substrates", get(list_substrates))
+        .route("/api/v1/vocab/environments", get(list_environments))
+        .route("/api/v1/vocab/guilds", get(list_guilds))
+        .route("/api/v1/evidence", get(list_evidence))
+        .route("/api/v1/entities", get(list_entities))
+        .route("/api/v1/entities/{id}", get(get_entity))
+        .route("/api/v1/search", get(search))
+        .route("/api/v1/vernaculars", get(list_vernaculars))
+        .route("/api/v1/vernaculars/{id}/resolve", get(resolve_vernacular))
+        .route("/api/v1/graph/ancestors/{clade_id}", get(get_ancestors))
+        .route("/api/v1/graph/mrca", post(compute_mrca))
+        .layer(CorsLayer::permissive())
+        .with_state(state)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::fs;
+    use std::path::Path;
+
+    use axum::body::Body;
+    use axum::http::Request;
+    use foo_core::{FooDocument, SCHEMA_VERSION};
+    use foo_graph::validate_and_resolve;
+    use http_body_util::BodyExt;
+    use tower::ServiceExt;
+    use walkdir::WalkDir;
+
+    use super::*;
+
+    async fn test_router() -> Router {
+        let data_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
+        let mut files = Vec::new();
+        for entry in WalkDir::new(&data_dir) {
+            let entry = entry.expect("walk data/");
+            if entry.file_type().is_file()
+                && entry
+                    .path()
+                    .extension()
+                    .is_some_and(|e| e.eq_ignore_ascii_case("toml"))
+            {
+                files.push(entry.into_path());
+            }
+        }
+        files.sort();
+        let mut merged = FooDocument::empty();
+        for path in files {
+            let text = fs::read_to_string(&path).expect("read toml");
+            let doc: FooDocument = toml::from_str(&text).expect("parse toml");
+            assert_eq!(doc.schema_version, SCHEMA_VERSION);
+            merged.extend_from(doc);
+        }
+        let bundle = validate_and_resolve(&merged).expect("validate corpus");
+        let db = FooDatabase::open_in_memory().await.expect("open db");
+        db.rebuild_from_bundle(&bundle)
+            .await
+            .expect("rebuild index");
+        let state = AppState::from_db(db).await.expect("build app state");
+        build_router(state)
+    }
+
+    async fn send_json(app: &Router, req: Request<Body>) -> (StatusCode, serde_json::Value) {
+        let resp = app.clone().oneshot(req).await.expect("oneshot request");
+        let status = resp.status();
+        let bytes = resp
+            .into_body()
+            .collect()
+            .await
+            .expect("collect body")
+            .to_bytes();
+        let json: serde_json::Value = serde_json::from_slice(&bytes).expect("parse json body");
+        (status, json)
+    }
+
+    #[tokio::test]
+    #[allow(clippy::too_many_lines)]
+    async fn api_endpoints_serve_fts5_filters_temporal_slicing_and_mrca() {
+        let app = test_router().await;
+
+        let (st, health) = send_json(
+            &app,
+            Request::builder()
+                .uri("/health")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(st, StatusCode::OK);
+        assert_eq!(health["stats"]["clades"], 20);
+        assert_eq!(health["stats"]["vernaculars"], 10);
+
+        let (st, spec) = send_json(
+            &app,
+            Request::builder()
+                .uri("/api/v1/openapi.json")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(st, StatusCode::OK);
+        for path in [
+            "/api/v1/search",
+            "/api/v1/entities/{id}",
+            "/api/v1/vernaculars/{id}/resolve",
+            "/api/v1/graph/mrca",
+        ] {
+            assert!(spec["paths"].get(path).is_some(), "missing path {path}");
+        }
+
+        let (st, sidhe) = send_json(
+            &app,
+            Request::builder()
+                .uri("/api/v1/search?q=sidhe")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(st, StatusCode::OK);
+        assert!(sidhe["total"].as_u64().unwrap_or(0) >= 2);
+
+        let (st, fox) = send_json(
+            &app,
+            Request::builder()
+                .uri("/api/v1/search?q=%E7%8B%90%E5%A6%96")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(st, StatusCode::OK);
+        assert!(
+            fox["items"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|item| item["id"] == "FOO-VN-000008")
+        );
+
+        let (st, subspace) = send_json(
+            &app,
+            Request::builder()
+                .uri("/api/v1/entities?kind=clade&substrate=SUB:NBY.HDP")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(st, StatusCode::OK);
+        assert_eq!(subspace.as_array().unwrap().len(), 4);
+
+        let (st, detail) = send_json(
+            &app,
+            Request::builder()
+                .uri("/api/v1/entities/FOO-CL-000012")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(st, StatusCode::OK);
+        assert_eq!(detail["incoming_edges"].as_array().unwrap().len(), 2);
+
+        let (st, _) = send_json(
+            &app,
+            Request::builder()
+                .uri("/api/v1/entities/FOO-CL-999999")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(st, StatusCode::NOT_FOUND);
+
+        let (st, fairy_1400) = send_json(
+            &app,
+            Request::builder()
+                .uri("/api/v1/vernaculars/FOO-VN-000005/resolve?year=1400")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(st, StatusCode::OK);
+        assert_eq!(
+            fairy_1400["resolved"]["computed_phylogenetic_grade"],
+            "PARAPHYLETIC"
+        );
+
+        let (st, fairy_2026) = send_json(
+            &app,
+            Request::builder()
+                .uri("/api/v1/vernaculars/FOO-VN-000005/resolve?year=2026")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(st, StatusCode::OK);
+        assert_eq!(
+            fairy_2026["resolved"]["computed_phylogenetic_grade"],
+            "POLYPHYLETIC"
+        );
+
+        let (st, deity_bce) = send_json(
+            &app,
+            Request::builder()
+                .uri("/api/v1/vernaculars/FOO-VN-000006/resolve?year=-1000")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(st, StatusCode::OK);
+        assert_eq!(
+            deity_bce["resolved"]["computed_phylogenetic_grade"],
+            "NON_PHYLOGENETIC"
+        );
+
+        let (st, anc) = send_json(
+            &app,
+            Request::builder()
+                .uri("/api/v1/graph/ancestors/FOO-CL-000012")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(st, StatusCode::OK);
+        assert_eq!(
+            anc["ancestor_clade_ids"],
+            serde_json::json!([
+                "FOO-CL-000009",
+                "FOO-CL-000010",
+                "FOO-CL-000011",
+                "FOO-CL-000012"
+            ])
+        );
+
+        let (st, mrca) = send_json(
+            &app,
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/graph/mrca")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    r#"{"clade_ids":["FOO-CL-000010","FOO-CL-000011"]}"#,
+                ))
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(st, StatusCode::OK);
+        assert_eq!(mrca["grade"], "POLYPHYLETIC");
+        assert_eq!(mrca["mrca_clade_ids"], serde_json::json!(["FOO-CL-000009"]));
+
+        let (st, _) = send_json(
+            &app,
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/graph/mrca")
+                .header("content-type", "application/json")
+                .body(Body::from(r#"{"clade_ids":[]}"#))
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(st, StatusCode::BAD_REQUEST);
+    }
+}
