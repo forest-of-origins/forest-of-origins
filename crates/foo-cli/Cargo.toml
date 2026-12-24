@@ -15,6 +15,7 @@ clap.workspace = true
 foo-core.workspace = true
 foo-db.workspace = true
 foo-graph.workspace = true
+foo-rdf.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
 tokio.workspace = true

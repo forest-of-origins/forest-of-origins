@@ -1,0 +1,472 @@
+@prefix foo: <https://forest-of-origins.github.io/forest-of-origins/ontology#> .
+@prefix foor: <https://forest-of-origins.github.io/forest-of-origins/resource/> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix wd: <http://www.wikidata.org/entity/> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+<https://forest-of-origins.github.io/forest-of-origins/ontology> a owl:Ontology ;
+	dcterms:title "Forest of Origins Ontology (FOO-Spec)"@en , "《起源之林》系統分類本體論 (FOO-Spec)"@zh-Hant ;
+	dcterms:description "Five-layer orthogonal taxonomy and ontology grounded in Universal Naturalism and Epistemic Optimism."@en ;
+	owl:versionInfo "0.1.0" ;
+	dcterms:license <https://creativecommons.org/licenses/by/4.0/> ;
+	rdfs:seeAlso <https://github.com/forest-of-origins/forest-of-origins> .
+foo:Entity a owl:Class ;
+	rdfs:label "FOO Entity"@en , "起源之林實體"@zh-Hant ;
+	rdfs:comment "Base class for L1/L2 ontological entities in FOO-Spec."@en .
+foo:Substrate a owl:Class ;
+	rdfs:label "Physical Substrate"@en , "物理基底"@zh-Hant ;
+	rdfs:comment "L0 orthogonal media attribute (not an ancestor)."@en ;
+	rdfs:subClassOf skos:Concept .
+foo:PlaneEnvironment a owl:Class ;
+	rdfs:label "Plane Environment"@en , "位面環境參數"@zh-Hant ;
+	rdfs:comment "L0 habitat/physical parameter record (not a clade)."@en ;
+	rdfs:subClassOf skos:Concept .
+foo:OriginRoot a owl:Class ;
+	rdfs:label "Origin Root"@en , "獨立起源根"@zh-Hant ;
+	rdfs:comment "L1 independent evolutionary origin tree root."@en ;
+	rdfs:subClassOf foo:Entity .
+foo:CladeNode a owl:Class ;
+	rdfs:label "Clade Node"@en , "演化支節點"@zh-Hant ;
+	rdfs:comment "L1 rankless PhyloCode-style nested clade node."@en ;
+	rdfs:subClassOf foo:Entity ;
+	skos:relatedMatch wd:Q713623 .
+foo:PhylogeneticEdge a owl:Class ;
+	rdfs:label "Phylogenetic Edge"@en , "演化關係邊"@zh-Hant ;
+	rdfs:comment "Reified directed L1 edge in the phylogenetic DAG/network."@en ;
+	rdfs:subClassOf prov:Influence .
+foo:CompositeEntity a owl:Class ;
+	rdfs:label "Composite Entity"@en , "跨起源複合體"@zh-Hant ;
+	rdfs:comment "L2 multi-origin assembly enforcing at least two distinct ACTIVE components."@en ;
+	rdfs:subClassOf foo:Entity .
+foo:CompositeComponent a owl:Class ;
+	rdfs:label "Composite Component"@en , "複合體組成項"@zh-Hant ;
+	rdfs:comment "Deterministic constituent record linking a CompositeEntity to a component entity."@en .
+foo:CausalAgent a owl:Class ;
+	rdfs:label "Causal Agent"@en , "外源致因媒介"@zh-Hant ;
+	rdfs:comment "L2 causal agent driving an AGENT_INDUCED_STATE overlay."@en ;
+	rdfs:subClassOf foo:Entity .
+foo:ConditionOverlay a owl:Class ;
+	rdfs:label "Condition Overlay"@en , "轉化狀態疊層"@zh-Hant ;
+	rdfs:comment "L2 post-somatic, plastic, or agent-induced state overlay stripped from host clades."@en ;
+	rdfs:subClassOf foo:Entity .
+foo:AppendixRecord a owl:Class ;
+	rdfs:label "Appendix Record"@en , "非生命／非演化附錄"@zh-Hant ;
+	rdfs:comment "L2 non-life phenomenon, field echo, or non-evolving artifact excluded from L1 descent."@en ;
+	rdfs:subClassOf foo:Entity ;
+	owl:disjointWith foo:CladeNode .
+foo:EcologicalGuild a owl:Class ;
+	rdfs:label "Ecological Guild"@en , "生態位機能標籤"@zh-Hant ;
+	rdfs:comment "L3 cross-tree, non-phylogenetic functional guild tag."@en ;
+	rdfs:subClassOf skos:Concept ;
+	skos:relatedMatch wd:Q178652 .
+foo:EvidenceRecord a owl:Class ;
+	rdfs:label "Evidence Record"@en , "文獻與觀測證據"@zh-Hant ;
+	rdfs:comment "L4 historical text, folklore record, or observational evidence source."@en ;
+	rdfs:subClassOf prov:Entity .
+foo:VernacularTerm a owl:Class ;
+	rdfs:label "Vernacular Term"@en , "全球俗名條目"@zh-Hant ;
+	rdfs:comment "L4 cross-cultural vernacular label mapping onto L1/L2 targets across time."@en ;
+	rdfs:subClassOf skos:Concept .
+foo:VernacularMapping a owl:Class ;
+	rdfs:label "Vernacular Mapping"@en , "俗名時期映射"@zh-Hant ;
+	rdfs:comment "Deterministic era-scoped mapping from a VernacularTerm to an L1/L2 target."@en .
+foo:EpistemicProfile a owl:Class ;
+	rdfs:label "Epistemic Profile"@en , "認識論狀態紀錄"@zh-Hant ;
+	rdfs:comment "Epistemic ledger recording confidence, evidence, and falsifiable predictions."@en ;
+	rdfs:subClassOf prov:Entity .
+foo:LifeCriteriaVector a owl:Class ;
+	rdfs:label "Life Criteria Vector"@en , "四軸生命操作向量"@zh-Hant ;
+	rdfs:comment "Operational four-axis life threshold vector (AX-06)."@en .
+foo:OriginClass a owl:Class ;
+	rdfs:label "Origin Class"@en , "起源類別"@zh-Hant ;
+	rdfs:comment "Origin category of an OriginRoot."@en .
+foo:PrimaryAbiogenesis a owl:NamedIndividual , foo:OriginClass ;
+	rdfs:label "Primary Abiogenesis"@en , "原生自生起源"@zh-Hant ;
+	rdfs:comment "Independent spontaneous abiogenesis or emergence."@en .
+foo:SecondaryEngineeredOrigin a owl:NamedIndividual , foo:OriginClass ;
+	rdfs:label "Secondary Engineered Origin"@en , "二次工程起源"@zh-Hant ;
+	rdfs:comment "Autonomous evolving lineage engineered by a referenced creator."@en .
+foo:MemeticEmergence a owl:NamedIndividual , foo:OriginClass ;
+	rdfs:label "Memetic Emergence"@en , "模因湧現起源"@zh-Hant ;
+	rdfs:comment "Distributed memetic lineage sustained by host ecologies."@en .
+foo:UnknownExternal a owl:NamedIndividual , foo:OriginClass ;
+	rdfs:label "Unknown External Origin"@en , "未知外源起源"@zh-Hant ;
+	rdfs:comment "External origin pending broader observational bandwidth."@en .
+foo:EdgeType a owl:Class ;
+	rdfs:label "Edge Type"@en , "演化邊類型"@zh-Hant ;
+	rdfs:comment "Relationship type for L1 PhylogeneticEdge instances."@en .
+foo:VerticalDescent a owl:NamedIndividual , foo:EdgeType ;
+	rdfs:label "Vertical Descent"@en , "垂直傳承"@zh-Hant ;
+	rdfs:comment "Vertical phylogenetic descent within a single OriginRoot."@en ;
+	foo:isBackboneEdge true .
+foo:HybridOrigin a owl:NamedIndividual , foo:EdgeType ;
+	rdfs:label "Hybrid Origin"@en , "雜交起源"@zh-Hant ;
+	rdfs:comment "Reticulate backbone hybridization within a single OriginRoot."@en ;
+	foo:isBackboneEdge true .
+foo:HorizontalTransfer a owl:NamedIndividual , foo:EdgeType ;
+	rdfs:label "Horizontal Transfer"@en , "水平轉移"@zh-Hant ;
+	rdfs:comment "Non-backbone cross-lineage information or gene transfer (HGT)."@en ;
+	foo:isBackboneEdge false .
+foo:MemeticBranch a owl:NamedIndividual , foo:EdgeType ;
+	rdfs:label "Memetic Branch"@en , "模因分支"@zh-Hant ;
+	rdfs:comment "Backbone memetic branching edge."@en ;
+	foo:isBackboneEdge true .
+foo:EngineeredBy a owl:NamedIndividual , foo:EdgeType ;
+	rdfs:label "Engineered By"@en , "外源工程改寫"@zh-Hant ;
+	rdfs:comment "Non-backbone engineering link from creator entity to engineered clade."@en ;
+	foo:isBackboneEdge false .
+foo:CompositeKind a owl:Class ;
+	rdfs:label "Composite Kind"@en , "複合體類型"@zh-Hant ;
+	rdfs:comment "Assembly category for an L2 CompositeEntity."@en .
+foo:SymbiontHolobiont a owl:NamedIndividual , foo:CompositeKind ;
+	rdfs:label "Symbiont Holobiont"@en , "共生體／全生物體"@zh-Hant ;
+	rdfs:comment "Persistent symbiotic holobiont assembly."@en .
+foo:Chimera a owl:NamedIndividual , foo:CompositeKind ;
+	rdfs:label "Chimera"@en , "嵌合體"@zh-Hant ;
+	rdfs:comment "Chimerized multi-lineage organism."@en .
+foo:EmbodiedVessel a owl:NamedIndividual , foo:CompositeKind ;
+	rdfs:label "Embodied Vessel"@en , "載體棲宿"@zh-Hant ;
+	rdfs:comment "Autonomous lineage embodied inside an inorganic or distinct vessel."@en .
+foo:ComponentStatus a owl:Class ;
+	rdfs:label "Component Status"@en , "組成項狀態"@zh-Hant ;
+	rdfs:comment "Lifecycle status of a CompositeComponent."@en .
+foo:ComponentActive a owl:NamedIndividual , foo:ComponentStatus ;
+	rdfs:label "Active"@en , "啟用"@zh-Hant ;
+	rdfs:comment "Active component required by INV-COMPOSITE-MIN-TWO."@en .
+foo:ComponentDormant a owl:NamedIndividual , foo:ComponentStatus ;
+	rdfs:label "Dormant"@en , "休眠"@zh-Hant ;
+	rdfs:comment "Dormant component."@en .
+foo:ComponentDeprecated a owl:NamedIndividual , foo:ComponentStatus ;
+	rdfs:label "Deprecated"@en , "已棄用"@zh-Hant ;
+	rdfs:comment "Deprecated component."@en .
+foo:ConditionType a owl:Class ;
+	rdfs:label "Condition Type"@en , "轉化狀態類型"@zh-Hant ;
+	rdfs:comment "State overlay variant for an L2 ConditionOverlay."@en .
+foo:AgentInducedState a owl:NamedIndividual , foo:ConditionType ;
+	rdfs:label "Agent-Induced State"@en , "外源媒介誘導態"@zh-Hant ;
+	rdfs:comment "State induced by a referenced CausalAgent."@en .
+foo:PostSomaticMorph a owl:NamedIndividual , foo:ConditionType ;
+	rdfs:label "Post-Somatic Morph"@en , "死後載體遷移態"@zh-Hant ;
+	rdfs:comment "Post-somatic morph retaining adaptive feedback on eligible hosts."@en .
+foo:PhenotypicPlasticity a owl:NamedIndividual , foo:ConditionType ;
+	rdfs:label "Phenotypic Plasticity"@en , "表型可塑性"@zh-Hant ;
+	rdfs:comment "Reversible or triggered morphotype expressed by eligible hosts."@en .
+foo:AppendixCategory a owl:Class ;
+	rdfs:label "Appendix Category"@en , "附錄分類"@zh-Hant ;
+	rdfs:comment "Non-life or non-evolving appendix category (AX-06)."@en .
+foo:AbioticPhenomenon a owl:NamedIndividual , foo:AppendixCategory ;
+	rdfs:label "Abiotic Phenomenon"@en , "純物理現象"@zh-Hant ;
+	rdfs:comment "Personified abiotic physical phenomenon."@en .
+foo:FieldEcho a owl:NamedIndividual , foo:AppendixCategory ;
+	rdfs:label "Field Echo"@en , "非自主場域殘響"@zh-Hant ;
+	rdfs:comment "Non-adaptive environmental recording or echo."@en .
+foo:StaticArtifactOrAutomaton a owl:NamedIndividual , foo:AppendixCategory ;
+	rdfs:label "Static Artifact or Automaton"@en , "靜態造物／自動機"@zh-Hant ;
+	rdfs:comment "Artifact lacking the first three life criteria."@en .
+foo:AutonomousSingletonArtifact a owl:NamedIndividual , foo:AppendixCategory ;
+	rdfs:label "Autonomous Singleton Artifact"@en , "自主單體造物"@zh-Hant ;
+	rdfs:comment "Autonomous artifact lacking descent with modification."@en .
+foo:EpistemicStatus a owl:Class ;
+	rdfs:label "Epistemic Status"@en , "認識論狀態"@zh-Hant ;
+	rdfs:comment "Epistemic confidence and testability classification."@en .
+foo:EpistemicResolved a owl:NamedIndividual , foo:EpistemicStatus ;
+	rdfs:label "Resolved"@en , "已解析"@zh-Hant ;
+	rdfs:comment "High-confidence resolved entry."@en .
+foo:EpistemicPartiallyMapped a owl:NamedIndividual , foo:EpistemicStatus ;
+	rdfs:label "Partially Mapped"@en , "部分映射"@zh-Hant ;
+	rdfs:comment "Partially mapped entry with open details."@en .
+foo:EpistemicHypothetical a owl:NamedIndividual , foo:EpistemicStatus ;
+	rdfs:label "Hypothetical"@en , "假說階段"@zh-Hant ;
+	rdfs:comment "Hypothetical model requiring falsifiable predictions."@en .
+foo:EpistemicIncertaeSedis a owl:NamedIndividual , foo:EpistemicStatus ;
+	rdfs:label "Incertae Sedis"@en , "分類地位未定"@zh-Hant ;
+	rdfs:comment "Observational bandwidth gap requiring falsifiable predictions (AX-08)."@en .
+foo:EpistemicSynonymDeprecated a owl:NamedIndividual , foo:EpistemicStatus ;
+	rdfs:label "Synonym Deprecated"@en , "同義廢棄"@zh-Hant ;
+	rdfs:comment "Deprecated synonym entry."@en .
+foo:PhylogeneticGrade a owl:Class ;
+	rdfs:label "Phylogenetic Grade"@en , "支序等級"@zh-Hant ;
+	rdfs:comment "Computed phylogenetic grade derived strictly by foo-graph."@en .
+foo:Monophyletic a owl:NamedIndividual , foo:PhylogeneticGrade ;
+	rdfs:label "Monophyletic"@en , "單系群"@zh-Hant ;
+	rdfs:comment "Includes MRCA clade(s) and all descendants."@en ;
+	skos:relatedMatch wd:Q210958 .
+foo:Paraphyletic a owl:NamedIndividual , foo:PhylogeneticGrade ;
+	rdfs:label "Paraphyletic"@en , "並系群"@zh-Hant ;
+	rdfs:comment "Single root/MRCA set omitting some descendant clades."@en ;
+	skos:relatedMatch wd:Q208755 .
+foo:Polyphyletic a owl:NamedIndividual , foo:PhylogeneticGrade ;
+	rdfs:label "Polyphyletic"@en , "多系群"@zh-Hant ;
+	rdfs:comment "Spans multiple independent origins or excludes its common ancestor."@en ;
+	skos:relatedMatch wd:Q217743 .
+foo:NonPhylogenetic a owl:NamedIndividual , foo:PhylogeneticGrade ;
+	rdfs:label "Non-Phylogenetic"@en , "非親緣群"@zh-Hant ;
+	rdfs:comment "Maps exclusively to L2 overlays/appendices without L1 clades."@en .
+foo:hasSubstrate a owl:ObjectProperty ;
+	rdfs:label "has substrate"@en , "具物理基底"@zh-Hant ;
+	rdfs:comment "Links an entity to its orthogonal L0 physical substrate."@en ;
+	rdfs:domain foo:Entity ;
+	rdfs:range foo:Substrate .
+foo:hasEnvironment a owl:ObjectProperty ;
+	rdfs:label "has environment"@en , "棲息位面環境"@zh-Hant ;
+	rdfs:comment "Links an entity to its L0 plane environment parameter."@en ;
+	rdfs:domain foo:Entity ;
+	rdfs:range foo:PlaneEnvironment .
+foo:hasOriginClass a owl:ObjectProperty ;
+	rdfs:label "has origin class"@en , "具起源類別"@zh-Hant ;
+	rdfs:comment "Origin classification of an OriginRoot."@en ;
+	rdfs:domain foo:OriginRoot ;
+	rdfs:range foo:OriginClass .
+foo:createdBy a owl:ObjectProperty ;
+	rdfs:label "created by"@en , "創造者"@zh-Hant ;
+	rdfs:comment "Creator entity referenced by SecondaryEngineeredOrigin."@en ;
+	rdfs:domain foo:OriginRoot ;
+	rdfs:range foo:Entity ;
+	rdfs:subPropertyOf prov:wasAttributedTo .
+foo:hostEcology a owl:ObjectProperty ;
+	rdfs:label "host ecology"@en , "宿主生態支"@zh-Hant ;
+	rdfs:comment "Host clade sustaining a memetic or dependent OriginRoot."@en ;
+	rdfs:domain foo:OriginRoot ;
+	rdfs:range foo:CladeNode .
+foo:inRoot a owl:ObjectProperty ;
+	rdfs:label "in root"@en , "隸屬起源根"@zh-Hant ;
+	rdfs:comment "Independent OriginRoot containing a CladeNode."@en ;
+	rdfs:domain foo:CladeNode ;
+	rdfs:range foo:OriginRoot .
+foo:exhibitsGuild a owl:ObjectProperty ;
+	rdfs:label "exhibits guild"@en , "具生態位標籤"@zh-Hant ;
+	rdfs:comment "Attaches an L3 cross-tree EcologicalGuild tag."@en ;
+	rdfs:domain foo:Entity ;
+	rdfs:range foo:EcologicalGuild .
+foo:hasEpistemicProfile a owl:ObjectProperty ;
+	rdfs:label "has epistemic profile"@en , "具認識論紀錄"@zh-Hant ;
+	rdfs:comment "Attaches an EpistemicProfile to an entity or PhylogeneticEdge."@en ;
+	rdfs:range foo:EpistemicProfile .
+foo:hasLifeCriteria a owl:ObjectProperty ;
+	rdfs:label "has life criteria"@en , "具生命操作向量"@zh-Hant ;
+	rdfs:comment "Attaches a four-axis LifeCriteriaVector to a CladeNode or AppendixRecord."@en ;
+	rdfs:domain foo:Entity ;
+	rdfs:range foo:LifeCriteriaVector .
+foo:edgeSource a owl:ObjectProperty ;
+	rdfs:label "edge source"@en , "演化邊起點"@zh-Hant ;
+	rdfs:comment "Source node of a reified PhylogeneticEdge."@en ;
+	rdfs:domain foo:PhylogeneticEdge ;
+	rdfs:range foo:Entity .
+foo:edgeTarget a owl:ObjectProperty ;
+	rdfs:label "edge target"@en , "演化邊終點"@zh-Hant ;
+	rdfs:comment "Target CladeNode of a reified PhylogeneticEdge (INV-NO-ABIOTIC-IN-CLADE)."@en ;
+	rdfs:domain foo:PhylogeneticEdge ;
+	rdfs:range foo:CladeNode .
+foo:hasEdgeType a owl:ObjectProperty ;
+	rdfs:label "has edge type"@en , "具演化邊類型"@zh-Hant ;
+	rdfs:comment "Classifies a PhylogeneticEdge as vertical, hybrid, HGT, memetic, or engineered."@en ;
+	rdfs:domain foo:PhylogeneticEdge ;
+	rdfs:range foo:EdgeType .
+foo:backboneParent a owl:ObjectProperty ;
+	rdfs:label "backbone parent"@en , "骨幹親代"@zh-Hant ;
+	rdfs:comment "Direct backbone inheritance shortcut enabling SPARQL foo:backboneParent+ traversal."@en ;
+	rdfs:domain foo:CladeNode ;
+	rdfs:range foo:Entity .
+foo:reticulateSource a owl:ObjectProperty ;
+	rdfs:label "reticulate source"@en , "網狀外源來源"@zh-Hant ;
+	rdfs:comment "Direct non-backbone HGT/engineering shortcut enabling SPARQL reticulate traversal."@en ;
+	rdfs:domain foo:CladeNode ;
+	rdfs:range foo:Entity .
+foo:hasCompositeKind a owl:ObjectProperty ;
+	rdfs:label "has composite kind"@en , "具複合體類型"@zh-Hant ;
+	rdfs:comment "Classification of an L2 CompositeEntity."@en ;
+	rdfs:domain foo:CompositeEntity ;
+	rdfs:range foo:CompositeKind .
+foo:hasComponent a owl:ObjectProperty ;
+	rdfs:label "has component"@en , "含組成項"@zh-Hant ;
+	rdfs:comment "Links a CompositeEntity to a deterministic CompositeComponent node."@en ;
+	rdfs:domain foo:CompositeEntity ;
+	rdfs:range foo:CompositeComponent .
+foo:componentEntity a owl:ObjectProperty ;
+	rdfs:label "component entity"@en , "組成實體"@zh-Hant ;
+	rdfs:comment "Entity referenced by a CompositeComponent."@en ;
+	rdfs:domain foo:CompositeComponent ;
+	rdfs:range foo:Entity .
+foo:componentStatus a owl:ObjectProperty ;
+	rdfs:label "component status"@en , "組成狀態"@zh-Hant ;
+	rdfs:comment "Lifecycle status of a CompositeComponent."@en ;
+	rdfs:domain foo:CompositeComponent ;
+	rdfs:range foo:ComponentStatus .
+foo:originClade a owl:ObjectProperty ;
+	rdfs:label "origin clade"@en , "起源演化支"@zh-Hant ;
+	rdfs:comment "Optional CladeNode origin of a CausalAgent."@en ;
+	rdfs:domain foo:CausalAgent ;
+	rdfs:range foo:CladeNode .
+foo:hasConditionType a owl:ObjectProperty ;
+	rdfs:label "has condition type"@en , "具轉化狀態類型"@zh-Hant ;
+	rdfs:comment "Variant classification of a ConditionOverlay."@en ;
+	rdfs:domain foo:ConditionOverlay ;
+	rdfs:range foo:ConditionType .
+foo:causalAgent a owl:ObjectProperty ;
+	rdfs:label "causal agent"@en , "致因媒介"@zh-Hant ;
+	rdfs:comment "CausalAgent driving an AGENT_INDUCED_STATE ConditionOverlay."@en ;
+	rdfs:domain foo:ConditionOverlay ;
+	rdfs:range foo:CausalAgent .
+foo:eligibleHost a owl:ObjectProperty ;
+	rdfs:label "eligible host"@en , "相容宿主支"@zh-Hant ;
+	rdfs:comment "Eligible host CladeNode for a ConditionOverlay (INV-POST-SOMATIC-HOST)."@en ;
+	rdfs:domain foo:ConditionOverlay ;
+	rdfs:range foo:CladeNode .
+foo:hasAppendixCategory a owl:ObjectProperty ;
+	rdfs:label "has appendix category"@en , "具附錄分類"@zh-Hant ;
+	rdfs:comment "Category of a non-evolving or abiotic AppendixRecord."@en ;
+	rdfs:domain foo:AppendixRecord ;
+	rdfs:range foo:AppendixCategory .
+foo:derivedFromClade a owl:ObjectProperty ;
+	rdfs:label "derived from clade"@en , "衍生自演化支"@zh-Hant ;
+	rdfs:comment "Optional source CladeNode from which an AppendixRecord was derived."@en ;
+	rdfs:domain foo:AppendixRecord ;
+	rdfs:range foo:CladeNode ;
+	rdfs:subPropertyOf prov:wasDerivedFrom .
+foo:hasEpistemicStatus a owl:ObjectProperty ;
+	rdfs:label "has epistemic status"@en , "具認識論狀態"@zh-Hant ;
+	rdfs:comment "Status enum individual for an EpistemicProfile."@en ;
+	rdfs:domain foo:EpistemicProfile ;
+	rdfs:range foo:EpistemicStatus .
+foo:supportedBy a owl:ObjectProperty ;
+	rdfs:label "supported by"@en , "證據支持"@zh-Hant ;
+	rdfs:comment "Links an EpistemicProfile or VernacularMapping to a supporting EvidenceRecord."@en ;
+	rdfs:range foo:EvidenceRecord ;
+	rdfs:subPropertyOf prov:wasDerivedFrom .
+foo:computedPhylogeneticGrade a owl:ObjectProperty ;
+	rdfs:label "computed phylogenetic grade"@en , "計算支序等級"@zh-Hant ;
+	rdfs:comment "Read-only phylogenetic grade computed by foo-graph."@en ;
+	rdfs:domain foo:VernacularTerm ;
+	rdfs:range foo:PhylogeneticGrade .
+foo:mrcaClade a owl:ObjectProperty ;
+	rdfs:label "MRCA clade"@en , "最近共同祖先支"@zh-Hant ;
+	rdfs:comment "Computed minimal common ancestor CladeNode for a VernacularTerm."@en ;
+	rdfs:domain foo:VernacularTerm ;
+	rdfs:range foo:CladeNode .
+foo:hasMapping a owl:ObjectProperty ;
+	rdfs:label "has mapping"@en , "具時期映射"@zh-Hant ;
+	rdfs:comment "Links a VernacularTerm to a deterministic era-scoped VernacularMapping."@en ;
+	rdfs:domain foo:VernacularTerm ;
+	rdfs:range foo:VernacularMapping .
+foo:mapsTo a owl:ObjectProperty ;
+	rdfs:label "maps to"@en , "映射至"@zh-Hant ;
+	rdfs:comment "Target L1/L2 entity referenced by a VernacularMapping."@en ;
+	rdfs:domain foo:VernacularMapping ;
+	rdfs:range foo:Entity .
+foo:code a owl:DatatypeProperty ;
+	rdfs:label "code"@en , "受控代碼"@zh-Hant ;
+	rdfs:comment "Controlled vocabulary code (e.g., SUB:BAR.CARBON)."@en ;
+	rdfs:range xsd:string .
+foo:example a owl:DatatypeProperty ;
+	rdfs:label "example"@en , "典型案例"@zh-Hant ;
+	rdfs:comment "Illustrative example for an L0 Substrate."@en ;
+	rdfs:domain foo:Substrate ;
+	rdfs:range xsd:string .
+foo:isBackboneEdge a owl:DatatypeProperty ;
+	rdfs:label "is backbone edge"@en , "是否骨幹邊"@zh-Hant ;
+	rdfs:comment "True for VerticalDescent, HybridOrigin, and MemeticBranch edge types."@en ;
+	rdfs:domain foo:EdgeType ;
+	rdfs:range xsd:boolean .
+foo:edgeWeight a owl:DatatypeProperty ;
+	rdfs:label "edge weight"@en , "邊權重"@zh-Hant ;
+	rdfs:comment "Optional quantitative weight on a PhylogeneticEdge."@en ;
+	rdfs:domain foo:PhylogeneticEdge ;
+	rdfs:range xsd:double .
+foo:confidence a owl:DatatypeProperty ;
+	rdfs:label "confidence"@en , "信心值"@zh-Hant ;
+	rdfs:comment "Confidence score in [0, 1] for epistemic profiles or vernacular mappings."@en ;
+	rdfs:range xsd:double .
+foo:falsifiablePrediction a owl:DatatypeProperty ;
+	rdfs:label "falsifiable prediction"@en , "可證偽預測"@zh-Hant ;
+	rdfs:comment "Required falsifiable prediction for Hypothetical/IncertaeSedis profiles."@en ;
+	rdfs:domain foo:EpistemicProfile ;
+	rdfs:range xsd:string .
+foo:sensoryBandwidthGap a owl:DatatypeProperty ;
+	rdfs:label "sensory bandwidth gap"@en , "觀測頻寬落差"@zh-Hant ;
+	rdfs:comment "Description of the observational gap for an IncertaeSedis entry."@en ;
+	rdfs:domain foo:EpistemicProfile ;
+	rdfs:range xsd:string .
+foo:deprecationReason a owl:DatatypeProperty ;
+	rdfs:label "deprecation reason"@en , "棄用原因"@zh-Hant ;
+	rdfs:comment "Reason a SynonymDeprecated profile was retired."@en ;
+	rdfs:domain foo:EpistemicProfile ;
+	rdfs:range xsd:string .
+foo:boundaryMaintenance a owl:DatatypeProperty ;
+	rdfs:label "boundary maintenance"@en , "邊界維持"@zh-Hant ;
+	rdfs:comment "Life criterion axis 1: active boundary maintenance."@en ;
+	rdfs:domain foo:LifeCriteriaVector ;
+	rdfs:range xsd:boolean .
+foo:metabolismOrInfoFlux a owl:DatatypeProperty ;
+	rdfs:label "metabolism or info flux"@en , "代謝／資訊流"@zh-Hant ;
+	rdfs:comment "Life criterion axis 2: sustained energy or information flux."@en ;
+	rdfs:domain foo:LifeCriteriaVector ;
+	rdfs:range xsd:boolean .
+foo:adaptiveResponse a owl:DatatypeProperty ;
+	rdfs:label "adaptive response"@en , "適應性回饋"@zh-Hant ;
+	rdfs:comment "Life criterion axis 3: adaptive response to environmental inputs."@en ;
+	rdfs:domain foo:LifeCriteriaVector ;
+	rdfs:range xsd:boolean .
+foo:descentWithModification a owl:DatatypeProperty ;
+	rdfs:label "descent with modification"@en , "帶變異之傳承"@zh-Hant ;
+	rdfs:comment "Life criterion axis 4: descent with modification."@en ;
+	rdfs:domain foo:LifeCriteriaVector ;
+	rdfs:range xsd:boolean .
+foo:componentRole a owl:DatatypeProperty ;
+	rdfs:label "component role"@en , "組成角色"@zh-Hant ;
+	rdfs:comment "Functional role played by a CompositeComponent."@en ;
+	rdfs:domain foo:CompositeComponent ;
+	rdfs:range xsd:string .
+foo:mechanism a owl:DatatypeProperty ;
+	rdfs:label "mechanism"@en , "作用機制"@zh-Hant ;
+	rdfs:comment "Mechanism by which a CausalAgent induces a state overlay."@en ;
+	rdfs:domain foo:CausalAgent ;
+	rdfs:range xsd:string .
+foo:plasticityTrigger a owl:DatatypeProperty ;
+	rdfs:label "plasticity trigger"@en , "表型觸發因子"@zh-Hant ;
+	rdfs:comment "Environmental or physiological trigger for PhenotypicPlasticity."@en ;
+	rdfs:domain foo:ConditionOverlay ;
+	rdfs:range xsd:string .
+foo:sourceKind a owl:DatatypeProperty ;
+	rdfs:label "source kind"@en , "文獻類型"@zh-Hant ;
+	rdfs:comment "Kind of historical or observational source for an EvidenceRecord."@en ;
+	rdfs:domain foo:EvidenceRecord ;
+	rdfs:range xsd:string .
+foo:cultureOrRegion a owl:DatatypeProperty ;
+	rdfs:label "culture or region"@en , "文化／地區"@zh-Hant ;
+	rdfs:comment "Cultural or geographic provenance of an EvidenceRecord."@en ;
+	rdfs:domain foo:EvidenceRecord ;
+	rdfs:range xsd:string .
+foo:citation a owl:DatatypeProperty ;
+	rdfs:label "citation"@en , "文獻引用"@zh-Hant ;
+	rdfs:comment "Bibliographic or archival citation string."@en ;
+	rdfs:domain foo:EvidenceRecord ;
+	rdfs:range xsd:string .
+foo:languageOrCulture a owl:DatatypeProperty ;
+	rdfs:label "language or culture"@en , "語言／文化"@zh-Hant ;
+	rdfs:comment "Language or cultural context of a VernacularTerm."@en ;
+	rdfs:domain foo:VernacularTerm ;
+	rdfs:range xsd:string .
+foo:eraLabel a owl:DatatypeProperty ;
+	rdfs:label "era label"@en , "時期標籤"@zh-Hant ;
+	rdfs:comment "Human-readable era label for a VernacularMapping."@en ;
+	rdfs:domain foo:VernacularMapping ;
+	rdfs:range xsd:string .
+foo:eraStartYear a owl:DatatypeProperty ;
+	rdfs:label "era start year"@en , "起始年份"@zh-Hant ;
+	rdfs:comment "Inclusive astronomical start year (negative for BCE) of a VernacularMapping."@en ;
+	rdfs:domain foo:VernacularMapping ;
+	rdfs:range xsd:integer .
+foo:eraEndYear a owl:DatatypeProperty ;
+	rdfs:label "era end year"@en , "結束年份"@zh-Hant ;
+	rdfs:comment "Inclusive astronomical end year (negative for BCE) of a VernacularMapping."@en ;
+	rdfs:domain foo:VernacularMapping ;
+	rdfs:range xsd:integer .
+foo:mappingNotes a owl:DatatypeProperty ;
+	rdfs:label "mapping notes"@en , "映射備註"@zh-Hant ;
+	rdfs:comment "Optional curation note for a VernacularMapping."@en ;
+	rdfs:domain foo:VernacularMapping ;
+	rdfs:range xsd:string .

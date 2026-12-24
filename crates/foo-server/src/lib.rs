@@ -5,23 +5,26 @@ use std::path::Path;
 use std::sync::Arc;
 
 use axum::extract::{Path as AxumPath, Query, State};
-use axum::http::StatusCode;
+use axum::http::{StatusCode, header};
 use axum::response::{Html, IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
-use foo_core::{CladeId, RawVernacularInput, ResolvedVernacular};
+use foo_core::{CladeId, RawVernacularInput, ResolvedBundle, ResolvedVernacular};
 use foo_db::{DbError, EntityDetail, EntityFilter, EntitySummary, FooDatabase, SearchHit};
 use foo_graph::{FooGraph, GraphError};
+use foo_rdf::{FooRdfStore, RdfError, RdfExportFormat, SparqlResultFormat, serialize_tbox};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 use tower_http::cors::CorsLayer;
 use utoipa::{IntoParams, OpenApi, ToSchema};
 
-/// Shared runtime state holding the read-only SQLite index and in-memory `FooGraph`.
+/// Shared runtime state holding the read-only SQLite index, `FooGraph`, and `Oxigraph` RDF store.
 #[derive(Clone)]
 pub struct AppState {
     pub db: FooDatabase,
+    pub bundle: Arc<ResolvedBundle>,
     pub graph: Arc<FooGraph>,
+    pub rdf: Arc<FooRdfStore>,
     pub raw_vernaculars: Arc<Vec<RawVernacularInput>>,
     pub known_clades: Arc<BTreeSet<String>>,
 }
@@ -33,6 +36,8 @@ pub enum ServerInitError {
     Db(#[from] DbError),
     #[error("graph initialization error: {0}")]
     Graph(#[from] GraphError),
+    #[error("RDF store initialization error: {0}")]
+    Rdf(#[from] RdfError),
 }
 
 impl AppState {
@@ -43,9 +48,12 @@ impl AppState {
         let known_clades: BTreeSet<String> =
             raw_doc.clades.iter().map(|c| c.id.0.clone()).collect();
         let graph = FooGraph::from_document(&raw_doc)?;
+        let rdf = FooRdfStore::from_bundle(&bundle)?;
         Ok(Self {
             db,
+            bundle: Arc::new(bundle),
             graph: Arc::new(graph),
+            rdf: Arc::new(rdf),
             raw_vernaculars: Arc::new(raw_doc.vernaculars),
             known_clades: Arc::new(known_clades),
         })
@@ -372,7 +380,7 @@ async fn docs_html() -> Html<&'static str> {
 <body>
   <main>
     <h1>《起源之林》 Forest of Origins API</h1>
-    <p>Phase 2 read-only REST API backed by SQLite FTS5 (<code>foo-db</code>) and live <code>petgraph</code> DAG queries (<code>foo-graph</code>).</p>
+    <p>Phase 2 + Phase 3 read-only API backed by SQLite FTS5 (<code>foo-db</code>), live <code>petgraph</code> DAG queries (<code>foo-graph</code>), and embedded pure-Rust <code>Oxigraph</code> SPARQL 1.1 (<code>foo-rdf</code>).</p>
     <p>Machine-readable spec: <a href="/api/v1/openapi.json"><code>GET /api/v1/openapi.json</code></a></p>
     <table>
       <thead><tr><th>METHOD</th><th>PATH</th><th>DESCRIPTION</th></tr></thead>
@@ -390,6 +398,9 @@ async fn docs_html() -> Html<&'static str> {
         <tr><td>GET</td><td><code>/api/v1/vernaculars/{id}/resolve?year=...</code></td><td>Live temporal vernacular resolution via FooGraph</td></tr>
         <tr><td>GET</td><td><code>/api/v1/graph/ancestors/{clade_id}</code></td><td>Inclusive backbone ancestor clades</td></tr>
         <tr><td>POST</td><td><code>/api/v1/graph/mrca</code></td><td>Compute DAG MRCA &amp; PhylogeneticGrade for clade_ids</td></tr>
+        <tr><td>GET</td><td><code>/api/v1/rdf?format=turtle</code></td><td>Export TBox or full corpus in Turtle, N-Triples, or JSON-LD</td></tr>
+        <tr><td>GET</td><td><code>/api/v1/sparql?query=...</code></td><td>Read-only SPARQL 1.1 query via embedded Oxigraph</td></tr>
+        <tr><td>POST</td><td><code>/api/v1/sparql</code></td><td>Read-only SPARQL 1.1 query (JSON body)</td></tr>
       </tbody>
     </table>
   </main>
@@ -706,13 +717,133 @@ async fn compute_mrca(
     }))
 }
 
+/// Query parameters for `GET /api/v1/rdf`.
+#[derive(Debug, Deserialize, IntoParams)]
+pub struct RdfExportQuery {
+    /// Serialization format: `turtle` (default), `ntriples`, or `jsonld`.
+    pub format: Option<String>,
+    /// Export only the OWL/RDFS/SKOS/PROV `TBox` ontology without corpus instances.
+    pub tbox_only: Option<bool>,
+}
+
+/// Query parameters for `GET /api/v1/sparql`.
+#[derive(Debug, Deserialize, IntoParams)]
+pub struct SparqlGetQuery {
+    /// Read-only `SPARQL` 1.1 query (`SELECT`, `ASK`, `CONSTRUCT`, `DESCRIBE`).
+    pub query: String,
+    /// Result format: `json` (default), `csv`, `tsv`, `xml`, `turtle`, or `ntriples`.
+    pub format: Option<String>,
+}
+
+/// JSON request body for `POST /api/v1/sparql`.
+#[derive(Debug, Deserialize, ToSchema)]
+pub struct SparqlPostRequest {
+    /// Read-only `SPARQL` 1.1 query (`SELECT`, `ASK`, `CONSTRUCT`, `DESCRIBE`).
+    pub query: String,
+    /// Result format: `json` (default), `csv`, `tsv`, `xml`, `turtle`, or `ntriples`.
+    pub format: Option<String>,
+}
+
+fn map_rdf_err(err: RdfError) -> ApiError {
+    match err {
+        RdfError::UnsupportedRdfFormat(_)
+        | RdfError::UnsupportedResultFormat(_)
+        | RdfError::SparqlSyntax(_) => ApiError::BadRequest(err.to_string()),
+        other => ApiError::Internal(other.to_string()),
+    }
+}
+
+fn execute_sparql(
+    state: &AppState,
+    raw_query: &str,
+    raw_format: Option<&str>,
+) -> Result<Response, ApiError> {
+    let trimmed = raw_query.trim();
+    if trimmed.is_empty() {
+        return Err(ApiError::BadRequest("query must not be empty".to_owned()));
+    }
+    let fmt = SparqlResultFormat::parse_name(raw_format.unwrap_or("json")).map_err(map_rdf_err)?;
+    let output = state.rdf.query(trimmed, fmt).map_err(map_rdf_err)?;
+    Ok((
+        StatusCode::OK,
+        [(header::CONTENT_TYPE, output.content_type)],
+        output.body,
+    )
+        .into_response())
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/v1/rdf",
+    tag = "Semantic Web",
+    params(RdfExportQuery),
+    responses(
+        (status = 200, description = "Deterministic OWL/RDFS/SKOS/PROV ontology or full corpus graph", content_type = "text/turtle", body = String),
+        (status = 400, description = "Unsupported RDF format", body = ErrorResponse),
+        (status = 500, description = "Serialization error", body = ErrorResponse)
+    )
+)]
+async fn export_rdf(
+    State(state): State<AppState>,
+    Query(query): Query<RdfExportQuery>,
+) -> Result<Response, ApiError> {
+    let fmt = RdfExportFormat::parse_name(query.format.as_deref().unwrap_or("turtle"))
+        .map_err(map_rdf_err)?;
+    let body = if query.tbox_only.unwrap_or(false) {
+        serialize_tbox(fmt)
+    } else {
+        foo_rdf::serialize_bundle(&state.bundle, fmt, true)
+    }
+    .map_err(map_rdf_err)?;
+    Ok((
+        StatusCode::OK,
+        [(header::CONTENT_TYPE, fmt.content_type())],
+        body,
+    )
+        .into_response())
+}
+
+#[utoipa::path(
+    get,
+    path = "/api/v1/sparql",
+    tag = "Semantic Web",
+    params(SparqlGetQuery),
+    responses(
+        (status = 200, description = "SPARQL 1.1 query result payload", content_type = "application/sparql-results+json", body = String),
+        (status = 400, description = "Empty query, syntax error, update rejected, or incompatible format", body = ErrorResponse)
+    )
+)]
+async fn sparql_get(
+    State(state): State<AppState>,
+    Query(query): Query<SparqlGetQuery>,
+) -> Result<Response, ApiError> {
+    execute_sparql(&state, &query.query, query.format.as_deref())
+}
+
+#[utoipa::path(
+    post,
+    path = "/api/v1/sparql",
+    tag = "Semantic Web",
+    request_body = SparqlPostRequest,
+    responses(
+        (status = 200, description = "SPARQL 1.1 query result payload", content_type = "application/sparql-results+json", body = String),
+        (status = 400, description = "Empty query, syntax error, update rejected, or incompatible format", body = ErrorResponse)
+    )
+)]
+async fn sparql_post(
+    State(state): State<AppState>,
+    Json(req): Json<SparqlPostRequest>,
+) -> Result<Response, ApiError> {
+    execute_sparql(&state, &req.query, req.format.as_deref())
+}
+
 /// Canonical `OpenAPI` 3.1 document generated at compile time by `utoipa`.
 #[derive(OpenApi)]
 #[openapi(
     info(
         title = "Forest of Origins (FOO-Spec) API",
         version = "0.1.0",
-        description = "Read-only Phase 2 REST API backed by SQLite FTS5 (`foo-db`) and live `petgraph` DAG resolution (`foo-graph`)."
+        description = "Read-only Phase 2 + Phase 3 API backed by SQLite FTS5 (`foo-db`), live `petgraph` DAG resolution (`foo-graph`), and embedded pure-Rust `Oxigraph` SPARQL 1.1 (`foo-rdf`)."
     ),
     paths(
         health,
@@ -729,6 +860,9 @@ async fn compute_mrca(
         resolve_vernacular,
         get_ancestors,
         compute_mrca,
+        export_rdf,
+        sparql_get,
+        sparql_post,
     ),
     components(
         schemas(
@@ -744,6 +878,7 @@ async fn compute_mrca(
             AncestorsResponse,
             MrcaRequest,
             MrcaResponse,
+            SparqlPostRequest,
         )
     ),
     tags(
@@ -753,7 +888,8 @@ async fn compute_mrca(
         (name = "Entities", description = "L1/L2 entity filtering and detail lookup"),
         (name = "Search", description = "SQLite FTS5 + CJK/ID search"),
         (name = "Vernaculars", description = "L4 vernacular terms and live temporal slicing"),
-        (name = "Graph", description = "Live petgraph backbone ancestor and MRCA queries")
+        (name = "Graph", description = "Live petgraph backbone ancestor and MRCA queries"),
+        (name = "Semantic Web", description = "OWL/RDFS/SKOS/PROV RDF export and embedded Oxigraph SPARQL 1.1")
     )
 )]
 pub struct ApiDoc;
@@ -776,6 +912,8 @@ pub fn build_router(state: AppState) -> Router {
         .route("/api/v1/vernaculars/{id}/resolve", get(resolve_vernacular))
         .route("/api/v1/graph/ancestors/{clade_id}", get(get_ancestors))
         .route("/api/v1/graph/mrca", post(compute_mrca))
+        .route("/api/v1/rdf", get(export_rdf))
+        .route("/api/v1/sparql", get(sparql_get).post(sparql_post))
         .layer(CorsLayer::permissive())
         .with_state(state)
 }
@@ -1018,6 +1156,196 @@ mod tests {
                 .uri("/api/v1/graph/mrca")
                 .header("content-type", "application/json")
                 .body(Body::from(r#"{"clade_ids":[]}"#))
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(st, StatusCode::BAD_REQUEST);
+    }
+
+    async fn send_text(app: &Router, req: Request<Body>) -> (StatusCode, String, String) {
+        let resp = app.clone().oneshot(req).await.expect("oneshot request");
+        let status = resp.status();
+        let ctype = resp
+            .headers()
+            .get(header::CONTENT_TYPE)
+            .and_then(|v| v.to_str().ok())
+            .unwrap_or("")
+            .to_owned();
+        let bytes = resp
+            .into_body()
+            .collect()
+            .await
+            .expect("collect body")
+            .to_bytes();
+        let body = String::from_utf8(bytes.to_vec()).expect("utf8 body");
+        (status, ctype, body)
+    }
+
+    #[tokio::test]
+    #[allow(clippy::too_many_lines)]
+    async fn semantic_web_endpoints_serve_rdf_and_sparql() {
+        let app = test_router().await;
+
+        let (st, spec) = send_json(
+            &app,
+            Request::builder()
+                .uri("/api/v1/openapi.json")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(st, StatusCode::OK);
+        assert!(spec["paths"].get("/api/v1/rdf").is_some());
+        assert!(spec["paths"].get("/api/v1/sparql").is_some());
+
+        let (st, ctype, ttl) = send_text(
+            &app,
+            Request::builder()
+                .uri("/api/v1/rdf?format=turtle")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(st, StatusCode::OK);
+        assert!(ctype.starts_with("text/turtle"));
+        assert!(ttl.contains("owl:Ontology"));
+        assert!(ttl.contains("FOO-CL-000012"));
+
+        let (st, ctype, tbox) = send_text(
+            &app,
+            Request::builder()
+                .uri("/api/v1/rdf?format=turtle&tbox_only=true")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(st, StatusCode::OK);
+        assert!(ctype.starts_with("text/turtle"));
+        assert!(tbox.contains("foo:CladeNode"));
+        assert!(!tbox.contains("FOO-CL-000012"));
+
+        let (st, ctype, nt) = send_text(
+            &app,
+            Request::builder()
+                .uri("/api/v1/rdf?format=ntriples")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(st, StatusCode::OK);
+        assert!(ctype.starts_with("application/n-triples"));
+        assert_ne!(nt, "");
+
+        let (st, ctype, jsonld) = send_text(
+            &app,
+            Request::builder()
+                .uri("/api/v1/rdf?format=jsonld")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(st, StatusCode::OK);
+        assert!(ctype.starts_with("application/ld+json"));
+        let _: serde_json::Value = serde_json::from_str(&jsonld).expect("valid json-ld");
+
+        let (st, _) = send_json(
+            &app,
+            Request::builder()
+                .uri("/api/v1/rdf?format=yaml")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(st, StatusCode::BAD_REQUEST);
+
+        // GET /api/v1/sparql SELECT JSON & CSV
+        let (st, ctype, sel_json) = send_text(
+            &app,
+            Request::builder()
+                .uri("/api/v1/sparql?query=SELECT%20(COUNT(%3Fc)%20AS%20%3Fn)%20WHERE%20%7B%20%3Fc%20a%20foo%3ACladeNode%20%7D&format=json")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(st, StatusCode::OK);
+        assert!(ctype.starts_with("application/sparql-results+json"));
+        let parsed: serde_json::Value = serde_json::from_str(&sel_json).expect("sparql json");
+        assert_eq!(parsed["results"]["bindings"][0]["n"]["value"], "20");
+
+        let (st, ctype, sel_csv) = send_text(
+            &app,
+            Request::builder()
+                .uri("/api/v1/sparql?query=SELECT%20%3Fid%20WHERE%20%7B%20%3Fr%20a%20foo%3AOriginRoot%20%3B%20dcterms%3Aidentifier%20%3Fid%20%7D%20ORDER%20BY%20%3Fid&format=csv")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(st, StatusCode::OK);
+        assert!(ctype.starts_with("text/csv"));
+        assert!(sel_csv.contains("FOO-RT-000001"));
+
+        // GET /api/v1/sparql ASK JSON & CONSTRUCT Turtle
+        let (st, _, ask_body) = send_text(
+            &app,
+            Request::builder()
+                .uri("/api/v1/sparql?query=ASK%20%7B%20foor%3AFOO-CL-000012%20a%20foo%3ACladeNode%20%7D&format=json")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(st, StatusCode::OK);
+        let ask_json: serde_json::Value = serde_json::from_str(&ask_body).expect("ask json");
+        assert_eq!(ask_json["boolean"], true);
+
+        let (st, ctype, construct_body) = send_text(
+            &app,
+            Request::builder()
+                .uri("/api/v1/sparql?query=CONSTRUCT%20%7B%20%3Fv%20foo%3AcomputedPhylogeneticGrade%20%3Fg%20%7D%20WHERE%20%7B%20%3Fv%20a%20foo%3AVernacularTerm%20%3B%20foo%3AcomputedPhylogeneticGrade%20%3Fg%20%7D&format=turtle")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(st, StatusCode::OK);
+        assert!(ctype.starts_with("text/turtle"));
+        assert!(construct_body.contains("foo:computedPhylogeneticGrade"));
+
+        // POST /api/v1/sparql valid query and rejected UPDATE / syntax error
+        let (st, post_json) = send_json(
+            &app,
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/sparql")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    r#"{"query":"SELECT (COUNT(?r) AS ?roots) WHERE { ?r a foo:OriginRoot }","format":"json"}"#,
+                ))
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(st, StatusCode::OK);
+        assert_eq!(post_json["results"]["bindings"][0]["roots"]["value"], "8");
+
+        let (st, _) = send_json(
+            &app,
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/sparql")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    r#"{"query":"INSERT DATA { foor:Bad a foo:CladeNode }"}"#,
+                ))
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(st, StatusCode::BAD_REQUEST);
+
+        let (st, _) = send_json(
+            &app,
+            Request::builder()
+                .method("POST")
+                .uri("/api/v1/sparql")
+                .header("content-type", "application/json")
+                .body(Body::from(r#"{"query":"SELECT ?x WHERE {{{"}"#))
                 .unwrap(),
         )
         .await;
