@@ -6,6 +6,9 @@ use clap::{Parser, Subcommand};
 use foo_core::{FooDocument, SCHEMA_VERSION, document_json_schema};
 use foo_db::{DbError, FooDatabase};
 use foo_graph::{GraphError, validate_and_resolve};
+use foo_rdf::{
+    FooRdfStore, RdfError, RdfExportFormat, SparqlResultFormat, serialize_bundle, serialize_tbox,
+};
 use thiserror::Error;
 use walkdir::WalkDir;
 
@@ -39,6 +42,28 @@ enum Command {
         #[arg(long)]
         out: PathBuf,
     },
+    /// Export the canonical OWL/RDFS/SKOS/PROV ontology (`TBox`) or full corpus RDF graph.
+    ExportRdf {
+        #[arg(long)]
+        data: Option<PathBuf>,
+        #[arg(long)]
+        out: PathBuf,
+        #[arg(long, default_value = "turtle")]
+        format: String,
+        #[arg(long, default_value_t = false)]
+        tbox_only: bool,
+    },
+    /// Run a read-only `SPARQL` 1.1 query against the validated corpus in embedded `Oxigraph`.
+    Sparql {
+        #[arg(long)]
+        data: PathBuf,
+        #[arg(long, conflicts_with = "query_file")]
+        query: Option<String>,
+        #[arg(long, conflicts_with = "query")]
+        query_file: Option<PathBuf>,
+        #[arg(long, default_value = "json")]
+        format: String,
+    },
 }
 
 #[derive(Debug, Error)]
@@ -69,6 +94,10 @@ enum CliError {
     Graph(#[from] GraphError),
     #[error("database index error: {0}")]
     Db(#[from] DbError),
+    #[error("RDF/SPARQL error: {0}")]
+    Rdf(#[from] RdfError),
+    #[error("invalid CLI usage: {0}")]
+    Usage(String),
     #[error("async runtime initialization error: {0}")]
     Runtime(String),
 }
@@ -137,6 +166,7 @@ fn write_pretty_file(path: &Path, content: &str) -> Result<(), CliError> {
     })
 }
 
+#[allow(clippy::too_many_lines)]
 fn run(cli: Cli) -> Result<(), CliError> {
     match cli.command {
         Command::ExportSchema { out } => {
@@ -210,6 +240,66 @@ fn run(cli: Cli) -> Result<(), CliError> {
                 stats.vernaculars,
                 stats.fts_documents,
             );
+        }
+        Command::ExportRdf {
+            data,
+            out,
+            format,
+            tbox_only,
+        } => {
+            let rdf_format = RdfExportFormat::parse_name(&format)?;
+            if tbox_only {
+                let text = serialize_tbox(rdf_format)?;
+                write_pretty_file(&out, &text)?;
+                println!(
+                    "Exported TBox ontology ({}) to {}",
+                    rdf_format.extension(),
+                    out.display()
+                );
+            } else {
+                let data_dir = data.ok_or_else(|| {
+                    CliError::Usage(
+                        "--data <dir> is required unless --tbox-only is specified".to_owned(),
+                    )
+                })?;
+                let (merged, file_count) = merge_toml_dir(&data_dir)?;
+                let bundle = validate_and_resolve(&merged)?;
+                let store = FooRdfStore::from_bundle(&bundle)?;
+                let report = store.verify_ontology_invariants(&bundle)?;
+                let text = serialize_bundle(&bundle, rdf_format, true)?;
+                write_pretty_file(&out, &text)?;
+                println!(
+                    "Exported RDF graph ({}) to {} ({file_count} TOML files | {} triples, {} invariant checks passed)",
+                    rdf_format.extension(),
+                    out.display(),
+                    report.triple_count,
+                    report.checks_passed,
+                );
+            }
+        }
+        Command::Sparql {
+            data,
+            query,
+            query_file,
+            format,
+        } => {
+            let sparql = match (query, query_file) {
+                (Some(q), None) => q,
+                (None, Some(path)) => {
+                    fs::read_to_string(&path).map_err(|source| CliError::Io { path, source })?
+                }
+                _ => {
+                    return Err(CliError::Usage(
+                        "specify exactly one of --query or --query-file".to_owned(),
+                    ));
+                }
+            };
+            let result_format = SparqlResultFormat::parse_name(&format)?;
+            let (merged, _) = merge_toml_dir(&data)?;
+            let bundle = validate_and_resolve(&merged)?;
+            let store = FooRdfStore::from_bundle(&bundle)?;
+            let output = store.query(&sparql, result_format)?;
+            print!("{}", output.body);
         }
     }
     Ok(())
@@ -499,5 +589,77 @@ mod tests {
         let _ = fs::remove_file(&db_path);
         let _ = fs::remove_file(db_path.with_extension("sqlite-shm"));
         let _ = fs::remove_file(db_path.with_extension("sqlite-wal"));
+    }
+
+    #[test]
+    fn export_rdf_and_sparql_commands_work_end_to_end() {
+        let data_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
+        let tmp = std::env::temp_dir();
+        let pid = std::process::id();
+        let tbox_path = tmp.join(format!("foo-cli-tbox-{pid}.ttl"));
+        let ttl_path = tmp.join(format!("foo-cli-corpus-{pid}.ttl"));
+        let nt_path = tmp.join(format!("foo-cli-corpus-{pid}.nt"));
+        let jsonld_path = tmp.join(format!("foo-cli-corpus-{pid}.jsonld"));
+
+        run(Cli {
+            command: Command::ExportRdf {
+                data: None,
+                out: tbox_path.clone(),
+                format: "turtle".to_owned(),
+                tbox_only: true,
+            },
+        })
+        .expect("export-rdf tbox-only");
+        let tbox = fs::read_to_string(&tbox_path).expect("read tbox");
+        assert!(tbox.contains("owl:Ontology"));
+        assert!(tbox.contains("foo:CladeNode"));
+
+        for (out, fmt) in [
+            (&ttl_path, "turtle"),
+            (&nt_path, "ntriples"),
+            (&jsonld_path, "jsonld"),
+        ] {
+            run(Cli {
+                command: Command::ExportRdf {
+                    data: Some(data_dir.clone()),
+                    out: out.clone(),
+                    format: fmt.to_owned(),
+                    tbox_only: false,
+                },
+            })
+            .expect("export-rdf full corpus");
+            let text = fs::read_to_string(out).expect("read exported rdf");
+            assert_ne!(text, "");
+            assert!(!text.contains("_:"));
+        }
+
+        // Verify missing --data fails cleanly when --tbox-only is false
+        assert!(
+            run(Cli {
+                command: Command::ExportRdf {
+                    data: None,
+                    out: ttl_path.clone(),
+                    format: "turtle".to_owned(),
+                    tbox_only: false,
+                },
+            })
+            .is_err()
+        );
+
+        run(Cli {
+            command: Command::Sparql {
+                data: data_dir,
+                query: Some(
+                    "SELECT (COUNT(?c) AS ?clades) WHERE { ?c a foo:CladeNode }".to_owned(),
+                ),
+                query_file: None,
+                format: "json".to_owned(),
+            },
+        })
+        .expect("sparql query command");
+
+        for path in [tbox_path, ttl_path, nt_path, jsonld_path] {
+            let _ = fs::remove_file(path);
+        }
     }
 }

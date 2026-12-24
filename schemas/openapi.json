@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Forest of Origins (FOO-Spec) API",
-    "description": "Read-only Phase 2 REST API backed by SQLite FTS5 (`foo-db`) and live `petgraph` DAG resolution (`foo-graph`).",
+    "description": "Read-only Phase 2 + Phase 3 API backed by SQLite FTS5 (`foo-db`), live `petgraph` DAG resolution (`foo-graph`), and embedded pure-Rust `Oxigraph` SPARQL 1.1 (`foo-rdf`).",
     "license": {
       "name": "MIT OR Apache-2.0",
       "identifier": "MIT OR Apache-2.0"
@@ -326,6 +326,72 @@
         }
       }
     },
+    "/api/v1/rdf": {
+      "get": {
+        "tags": [
+          "Semantic Web"
+        ],
+        "operationId": "export_rdf",
+        "parameters": [
+          {
+            "name": "format",
+            "in": "query",
+            "description": "Serialization format: `turtle` (default), `ntriples`, or `jsonld`.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          {
+            "name": "tbox_only",
+            "in": "query",
+            "description": "Export only the OWL/RDFS/SKOS/PROV `TBox` ontology without corpus instances.",
+            "required": false,
+            "schema": {
+              "type": [
+                "boolean",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Deterministic OWL/RDFS/SKOS/PROV ontology or full corpus graph",
+            "content": {
+              "text/turtle": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unsupported RDF format",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Serialization error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/search": {
       "get": {
         "tags": [
@@ -379,6 +445,97 @@
           },
           "400": {
             "description": "Empty query",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/sparql": {
+      "get": {
+        "tags": [
+          "Semantic Web"
+        ],
+        "operationId": "sparql_get",
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "description": "Read-only `SPARQL` 1.1 query (`SELECT`, `ASK`, `CONSTRUCT`, `DESCRIBE`).",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "description": "Result format: `json` (default), `csv`, `tsv`, `xml`, `turtle`, or `ntriples`.",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "SPARQL 1.1 query result payload",
+            "content": {
+              "application/sparql-results+json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Empty query, syntax error, update rejected, or incompatible format",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Semantic Web"
+        ],
+        "operationId": "sparql_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SparqlPostRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "SPARQL 1.1 query result payload",
+            "content": {
+              "application/sparql-results+json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Empty query, syntax error, update rejected, or incompatible format",
             "content": {
               "application/json": {
                 "schema": {
@@ -818,6 +975,26 @@
           }
         }
       },
+      "SparqlPostRequest": {
+        "type": "object",
+        "description": "JSON request body for `POST /api/v1/sparql`.",
+        "required": [
+          "query"
+        ],
+        "properties": {
+          "format": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Result format: `json` (default), `csv`, `tsv`, `xml`, `turtle`, or `ntriples`."
+          },
+          "query": {
+            "type": "string",
+            "description": "Read-only `SPARQL` 1.1 query (`SELECT`, `ASK`, `CONSTRUCT`, `DESCRIBE`)."
+          }
+        }
+      },
       "StatsDto": {
         "type": "object",
         "description": "Index counts exposed by `/health`.",
@@ -986,6 +1163,10 @@
     {
       "name": "Graph",
       "description": "Live petgraph backbone ancestor and MRCA queries"
+    },
+    {
+      "name": "Semantic Web",
+      "description": "OWL/RDFS/SKOS/PROV RDF export and embedded Oxigraph SPARQL 1.1"
     }
   ]
 }
