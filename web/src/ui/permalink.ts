@@ -1,9 +1,12 @@
 import type { ResolvedBundle } from "../generated/ResolvedBundle";
+import type { AtlasLocale } from "./i18n";
 
 export interface PermalinkState {
   selectedId: string | null;
-  selectedKind: "node" | "edge" | "empty";
+  selectedKind: "node" | "edge" | "evidence" | "empty";
   vernacularId: string;
+  evidenceId: string;
+  locale: AtlasLocale;
   eraMode: "all" | "year";
   year: number;
   substrateFilter: string;
@@ -38,17 +41,32 @@ export function parsePermalinkState(
 
   const nodeParam = params.get("node");
   const edgeParam = params.get("edge");
+  const evParam = params.get("ev");
+  if (evParam && bundle.evidence.some((e) => e.id === evParam)) {
+    parsed.evidenceId = evParam;
+  }
+
   if (nodeParam && isValidNodeId(bundle, nodeParam)) {
     parsed.selectedId = nodeParam;
     parsed.selectedKind = "node";
   } else if (edgeParam && bundle.edges.some((e) => e.id === edgeParam)) {
     parsed.selectedId = edgeParam;
     parsed.selectedKind = "edge";
+  } else if (parsed.evidenceId) {
+    parsed.selectedId = parsed.evidenceId;
+    parsed.selectedKind = "evidence";
   }
 
   const termParam = params.get("term");
   if (termParam && bundle.vernaculars.some((v) => v.id === termParam)) {
     parsed.vernacularId = termParam;
+  }
+
+  const langParam = params.get("lang")?.trim().toLowerCase();
+  if (langParam === "en") {
+    parsed.locale = "en";
+  } else if (langParam === "zh-hant" || langParam === "zh") {
+    parsed.locale = "zh-Hant";
   }
 
   const yearParam = params.get("year");
@@ -106,6 +124,9 @@ export function buildPermalinkUrl(
   } else if (state.selectedId && state.selectedKind === "edge") {
     params.set("edge", state.selectedId);
   }
+  if (state.evidenceId) {
+    params.set("ev", state.evidenceId);
+  }
 
   if (state.vernacularId) {
     params.set("term", state.vernacularId);
@@ -127,6 +148,9 @@ export function buildPermalinkUrl(
   }
   if (!state.showL2) {
     params.set("l2", "0");
+  }
+  if (state.locale === "en") {
+    params.set("lang", "en");
   }
 
   const query = params.toString();

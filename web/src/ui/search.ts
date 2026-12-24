@@ -1,4 +1,5 @@
 import type { ResolvedBundle } from "../generated/ResolvedBundle";
+import { buildEvidenceReverseIndex } from "./evidence";
 
 export type SearchEntryKind =
   | "root"
@@ -7,6 +8,7 @@ export type SearchEntryKind =
   | "condition"
   | "appendix"
   | "vernacular"
+  | "evidence"
   | "guild"
   | "substrate";
 
@@ -196,6 +198,28 @@ export function buildSearchIndex(bundle: ResolvedBundle): SearchEntry[] {
           m.era_span.label,
           m.notes ?? "",
         ]),
+      }),
+    );
+  }
+
+  const evidenceIndex = buildEvidenceReverseIndex(bundle);
+  for (const ev of bundle.evidence) {
+    const rev = evidenceIndex.get(ev.id);
+    const count = rev?.totalCitations ?? 0;
+    entries.push(
+      buildEntry({
+        id: ev.id,
+        kind: "evidence",
+        badge: "EVID",
+        title: ev.title,
+        subtitle: ev.culture_or_region ?? ev.source_kind,
+        meta: `${ev.id} · ${ev.source_kind} · ${count} refs`,
+        extra: [
+          ev.citation ?? "",
+          ev.summary,
+          ev.culture_or_region ?? "",
+          ...(rev?.graphNodeIds ?? []),
+        ],
       }),
     );
   }

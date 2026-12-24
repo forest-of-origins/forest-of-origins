@@ -1,0 +1,177 @@
+schema_version = "0.1.0"
+
+[[clades]]
+id = "FOO-CL-000021"
+root_id = "FOO-RT-000001"
+name = "Serpentes & Squamata"
+name_zh = "有鱗目／蛇類支系"
+substrate = "SUB:BAR.CARBON"
+environment = "ENV:STD_BARYON_3D"
+guild_ids = [
+  "FOO-GD-000010",
+]
+summary = "Terrestrial and aquatic squamate serpent lineages within Amniota that repeatedly anchor Nāga, Rainbow Serpent, and feathered-serpent motifs."
+
+[clades.life_criteria]
+boundary_maintenance = true
+metabolism_or_info_flux = true
+adaptive_response = true
+descent_with_modification = true
+
+[clades.epistemic]
+status = "RESOLVED"
+confidence = 0.99
+evidence_ids = [
+  "FOO-EV-000001",
+  "FOO-EV-000014",
+  "FOO-EV-000015",
+  "FOO-EV-000017",
+]
+
+[[clades]]
+id = "FOO-CL-000022"
+root_id = "FOO-RT-000001"
+name = "Aves & Raptor Clade"
+name_zh = "鳥綱／猛禽支系"
+substrate = "SUB:BAR.CARBON"
+environment = "ENV:STD_BARYON_3D"
+guild_ids = [
+  "FOO-GD-000002",
+]
+summary = "Avian raptor and plumed lineages within Amniota referenced across Garuda, Quetzalcoatl, Impundulu, and Thunderbird records."
+
+[clades.life_criteria]
+boundary_maintenance = true
+metabolism_or_info_flux = true
+adaptive_response = true
+descent_with_modification = true
+
+[clades.epistemic]
+status = "RESOLVED"
+confidence = 0.99
+evidence_ids = [
+  "FOO-EV-000001",
+  "FOO-EV-000014",
+  "FOO-EV-000015",
+  "FOO-EV-000016",
+]
+
+[[clades]]
+id = "FOO-CL-000023"
+root_id = "FOO-RT-000002"
+name = "Monsoon & Hydro-Vortex Serpent (hyp.)"
+name_zh = "季風水文渦旋蛇靈（假說）"
+substrate = "SUB:FLD.METEO"
+environment = "ENV:STD_BARYON_3D"
+guild_ids = [
+  "FOO-GD-000002",
+  "FOO-GD-000010",
+]
+summary = "Hypothetical atmospheric-hydrological vortex lineage reinterpreting Nāga rainmakers, Mesoamerican wind-serpents, and Oceanic waterway serpents."
+
+[clades.life_criteria]
+boundary_maintenance = true
+metabolism_or_info_flux = true
+adaptive_response = true
+descent_with_modification = true
+
+[clades.epistemic]
+status = "HYPOTHETICAL"
+confidence = 0.18
+falsifiable_predictions = [
+  "Verified monsoon-vortex entities would exhibit coherent electromagnetic-hydrological homeostasis independent of biological squamate tissue.",
+]
+evidence_ids = [
+  "FOO-EV-000014",
+  "FOO-EV-000015",
+  "FOO-EV-000017",
+]
+
+[[clades]]
+id = "FOO-CL-000024"
+root_id = "FOO-RT-000007"
+name = "Impundulu / Lightning-Arc Raptor (hyp.)"
+name_zh = "雷鳥電弧電漿體（假說）"
+substrate = "SUB:FLD.PLASMA"
+environment = "ENV:STD_BARYON_3D"
+guild_ids = [
+  "FOO-GD-000002",
+  "FOO-GD-000008",
+]
+summary = "Hypothetical storm-coupled plasma discharge morph reinterpreting Southern African Impundulu and Indigenous Thunderbird accounts."
+
+[clades.life_criteria]
+boundary_maintenance = true
+metabolism_or_info_flux = true
+adaptive_response = true
+descent_with_modification = true
+
+[clades.epistemic]
+status = "HYPOTHETICAL"
+confidence = 0.19
+falsifiable_predictions = [
+  "High-speed spectrography of storm-arc events would distinguish persistent self-stabilizing plasma filaments from passive lightning leaders.",
+]
+evidence_ids = [
+  "FOO-EV-000010",
+  "FOO-EV-000016",
+]
+
+[[clades]]
+id = "FOO-CL-000025"
+root_id = "FOO-RT-000004"
+name = "Anansi Narrative-Weaver Archetype"
+name_zh = "阿南西敘事蜘蛛原型"
+substrate = "SUB:MEM.EMERGENT"
+environment = "ENV:STD_BARYON_3D"
+guild_ids = [
+  "FOO-GD-000004",
+  "FOO-GD-000011",
+]
+summary = "Distributed West African and diasporic memetic lineage encoding story preservation, cleverness, and cultural transmission dynamics."
+
+[clades.life_criteria]
+boundary_maintenance = true
+metabolism_or_info_flux = true
+adaptive_response = true
+descent_with_modification = true
+
+[clades.epistemic]
+status = "HYPOTHETICAL"
+confidence = 0.48
+falsifiable_predictions = [
+  "Comparative tale-type phylogenies should recover coherent branching connecting West African Anansi cycles to Atlantic diaspora variants.",
+]
+evidence_ids = [
+  "FOO-EV-000016",
+]
+
+[[clades]]
+id = "FOO-CL-000026"
+root_id = "FOO-RT-000002"
+name = "Equatorial Monsoon-Serpent Hybrid (hyp.)"
+name_zh = "赤道季風雙源耦合體（假說）"
+substrate = "SUB:FLD.METEO"
+environment = "ENV:STD_BARYON_3D"
+guild_ids = [
+  "FOO-GD-000002",
+  "FOO-GD-000010",
+]
+summary = "Hypothetical diamond hybrid clade within ROOT-Atmos-EastAsia combining East Asian weather-coupled dragons with Indo-Pacific monsoon hydro-vortex lineages."
+
+[clades.life_criteria]
+boundary_maintenance = true
+metabolism_or_info_flux = true
+adaptive_response = true
+descent_with_modification = true
+
+[clades.epistemic]
+status = "HYPOTHETICAL"
+confidence = 0.14
+falsifiable_predictions = [
+  "Inter-tropical convergence observations would identify coupled storm-hydrology attractors carrying signatures of both parental atmospheric regimes.",
+]
+evidence_ids = [
+  "FOO-EV-000014",
+  "FOO-EV-000017",
+]

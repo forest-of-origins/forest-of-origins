@@ -1,0 +1,29 @@
+schema_version = "0.1.0"
+
+[[conditions]]
+id = "FOO-CD-000005"
+name = "Nāga-Kanyā Serpent-Morph Plasticity"
+name_zh = "那伽化形表型可塑性"
+guild_ids = [
+  "FOO-GD-000010",
+  "FOO-GD-000009",
+]
+summary = "Reversible shapeshifting state overlay framing Vedic and Puranic Nāga human-serpent transitions without creating an independent species node (AX-05)."
+
+[conditions.kind]
+condition_type = "PHENOTYPIC_PLASTICITY"
+eligible_host_clade_ids = [
+  "FOO-CL-000002",
+  "FOO-CL-000021",
+]
+trigger = "Ritual liminality, monsoon onset, or aquatic-threshold transition"
+
+[conditions.epistemic]
+status = "HYPOTHETICAL"
+confidence = 0.22
+falsifiable_predictions = [
+  "If biological Nāga-Kanyā morphing existed, affected hosts would exhibit reversible epigenetic/anatomical remodeling tied to environmental triggers.",
+]
+evidence_ids = [
+  "FOO-EV-000014",
+]

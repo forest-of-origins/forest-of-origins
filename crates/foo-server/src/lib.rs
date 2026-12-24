@@ -1102,8 +1102,8 @@ mod tests {
         )
         .await;
         assert_eq!(st, StatusCode::OK);
-        assert_eq!(health["stats"]["clades"], 20);
-        assert_eq!(health["stats"]["vernaculars"], 10);
+        assert_eq!(health["stats"]["clades"], 26);
+        assert_eq!(health["stats"]["vernaculars"], 14);
 
         let (st, spec) = send_json(
             &app,
@@ -1381,7 +1381,7 @@ mod tests {
         assert_eq!(st, StatusCode::OK);
         assert!(ctype.starts_with("application/sparql-results+json"));
         let parsed: serde_json::Value = serde_json::from_str(&sel_json).expect("sparql json");
-        assert_eq!(parsed["results"]["bindings"][0]["n"]["value"], "20");
+        assert_eq!(parsed["results"]["bindings"][0]["n"]["value"], "26");
 
         let (st, ctype, sel_csv) = send_text(
             &app,

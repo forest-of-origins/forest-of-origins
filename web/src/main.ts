@@ -2,6 +2,17 @@ import "./styles/atlas.css";
 import type { PhylogeneticGrade } from "./generated/PhylogeneticGrade";
 import type { ResolvedBundle } from "./generated/ResolvedBundle";
 import { ForestView } from "./graph/forestView";
+import {
+  buildEvidenceReverseIndex,
+  type EvidenceCitationBundle,
+} from "./ui/evidence";
+import {
+  type AtlasLocale,
+  formatEntityPrimary,
+  getStrings,
+  loadInitialLocale,
+  saveLocale,
+} from "./ui/i18n";
 import { renderInspector } from "./ui/inspector";
 import {
   buildPermalinkUrl,
@@ -31,8 +42,10 @@ interface AtlasState {
   showReticulate: boolean;
   showL2: boolean;
   selectedId: string | null;
-  selectedKind: "node" | "edge" | "empty";
+  selectedKind: "node" | "edge" | "evidence" | "empty";
   vernacularId: string;
+  evidenceId: string;
+  locale: AtlasLocale;
   eraMode: "all" | "year";
   year: number;
   substrateFilter: string;
@@ -65,45 +78,54 @@ function gradeBadgeClass(grade: PhylogeneticGrade): string {
   return `badge badge-${grade.toLowerCase()}`;
 }
 
-function targetDisplay(bundle: ResolvedBundle, id: string): string {
+function targetDisplay(
+  bundle: ResolvedBundle,
+  id: string,
+  locale: AtlasLocale,
+): string {
   const clade = bundle.clades.find((c) => c.id === id);
   if (clade) {
-    return clade.name_zh ?? clade.name;
+    return formatEntityPrimary(clade.name, clade.name_zh, locale);
   }
   const composite = bundle.composites.find((c) => c.id === id);
   if (composite) {
-    return composite.name_zh ?? composite.name;
+    return formatEntityPrimary(composite.name, composite.name_zh, locale);
   }
   const condition = bundle.conditions.find((c) => c.id === id);
   if (condition) {
-    return condition.name_zh ?? condition.name;
+    return formatEntityPrimary(condition.name, condition.name_zh, locale);
   }
   const appendix = bundle.appendices.find((a) => a.id === id);
   if (appendix) {
-    return appendix.name_zh ?? appendix.name;
+    return formatEntityPrimary(appendix.name, appendix.name_zh, locale);
   }
   return id;
 }
 
-function mountShell(app: HTMLElement): void {
+function mountShell(app: HTMLElement, locale: AtlasLocale): void {
+  const s = getStrings(locale);
   app.innerHTML = `
     <header class="atlas-header">
       <div class="brand">
         <img class="brand-emblem" src="./emblem.jpg" alt="Forest of Origins Botanical Crest" />
         <div class="brand-copy">
-          <h1 class="brand-title">《起源之林》 Forest of Origins</h1>
-          <p class="brand-subtitle">Universal Naturalist Taxonomy &amp; Ontology Atlas · FOO-Spec</p>
+          <h1 class="brand-title" id="brand-title">${esc(s.brandTitle)}</h1>
+          <p class="brand-subtitle" id="brand-subtitle">${esc(s.brandSubtitle)}</p>
         </div>
       </div>
       <div class="header-controls">
-        <span class="engine-status" id="wasm-status">Wasm: loading…</span>
-        <button class="btn active" id="toggle-reticulate" type="button">Reticulate Overlay</button>
-        <button class="btn active" id="toggle-l2" type="button">L2 Layer</button>
-        <button class="btn" id="btn-fit-forest" type="button">Fit Forest</button>
+        <span class="engine-status" id="wasm-status">${esc(s.wasmLoading)}</span>
+        <div class="lang-switch" role="group" aria-label="Language switch">
+          <button class="lang-btn ${locale === "zh-Hant" ? "active" : ""}" id="btn-lang-zh" type="button">繁中</button>
+          <button class="lang-btn ${locale === "en" ? "active" : ""}" id="btn-lang-en" type="button">EN</button>
+        </div>
+        <button class="btn active" id="toggle-reticulate" type="button">${esc(s.toggleReticulate)}</button>
+        <button class="btn active" id="toggle-l2" type="button">${esc(s.toggleL2)}</button>
+        <button class="btn" id="btn-fit-forest" type="button">${esc(s.fitForest)}</button>
         <span class="header-divider" aria-hidden="true"></span>
-        <button class="btn" id="btn-open-playground" type="button">Sandbox</button>
-        <button class="btn" id="btn-copy-link" type="button">Copy Link</button>
-        <div class="export-group" role="group" aria-label="Export graph">
+        <button class="btn" id="btn-open-playground" type="button">${esc(s.sandbox)}</button>
+        <button class="btn" id="btn-copy-link" type="button">${esc(s.copyLink)}</button>
+        <div class="export-group" id="export-group" role="group" aria-label="${esc(s.exportGroupAria)}">
           <button class="btn export-btn" id="btn-export-png" type="button">PNG</button>
           <button class="btn export-btn" id="btn-export-svg" type="button">SVG</button>
         </div>
@@ -113,7 +135,7 @@ function mountShell(app: HTMLElement): void {
       <aside class="rail rail-left" id="controls-rail">
         <section class="rail-section">
           <div class="section-heading">
-            <h2 class="section-title">Atlas Search</h2>
+            <h2 class="section-title" id="heading-search">${esc(s.searchTitle)}</h2>
             <span class="section-kicker">/ · CTRL+K</span>
           </div>
           <div class="search-box">
@@ -121,15 +143,15 @@ function mountShell(app: HTMLElement): void {
               class="search-input"
               id="atlas-search-input"
               type="search"
-              placeholder="搜尋中/英名稱、ID、俗名、基底…"
+              placeholder="${esc(s.searchPlaceholder)}"
               autocomplete="off"
-              aria-label="Search atlas entities, vernaculars, guilds, and substrates"
+              aria-label="${esc(s.searchPlaceholder)}"
             />
             <button
               class="search-clear"
               id="atlas-search-clear"
               type="button"
-              aria-label="Clear search"
+              aria-label="${esc(s.searchClearAria)}"
               hidden
             >×</button>
           </div>
@@ -138,19 +160,19 @@ function mountShell(app: HTMLElement): void {
 
         <section class="rail-section">
           <div class="section-heading">
-            <h2 class="section-title">Vernacular &amp; Era Slicer</h2>
+            <h2 class="section-title" id="heading-vernacular">${esc(s.vernacularTitle)}</h2>
             <span class="section-kicker">L4 · WASM</span>
           </div>
-          <label class="field-label" for="vernacular-select">Cross-Cultural Term</label>
+          <label class="field-label" for="vernacular-select" id="label-vernacular">${esc(s.vernacularLabel)}</label>
           <select class="select-input" id="vernacular-select"></select>
           <div class="era-mode-row">
-            <button class="btn active" id="btn-era-all" type="button">All Eras</button>
-            <button class="btn" id="btn-era-year" type="button">Year Slice</button>
+            <button class="btn active" id="btn-era-all" type="button">${esc(s.allEras)}</button>
+            <button class="btn" id="btn-era-year" type="button">${esc(s.yearSlice)}</button>
           </div>
           <div class="slider-block" id="year-controls">
             <div class="slider-header">
-              <span class="resolution-label">Historical Year</span>
-              <span class="year-readout" id="year-readout">All Eras</span>
+              <span class="resolution-label" id="label-historical-year">${esc(s.historicalYear)}</span>
+              <span class="year-readout" id="year-readout">${esc(s.allEras)}</span>
             </div>
             <input
               class="year-slider"
@@ -174,7 +196,17 @@ function mountShell(app: HTMLElement): void {
 
         <section class="rail-section">
           <div class="section-heading">
-            <h2 class="section-title">Physical Substrate</h2>
+            <h2 class="section-title" id="heading-evidence">${esc(s.evidenceTitle)}</h2>
+            <span class="section-kicker">L4 · CIT</span>
+          </div>
+          <label class="field-label" for="evidence-select" id="label-evidence">${esc(s.evidenceLabel)}</label>
+          <select class="select-input" id="evidence-select"></select>
+          <div id="evidence-readout"></div>
+        </section>
+
+        <section class="rail-section">
+          <div class="section-heading">
+            <h2 class="section-title" id="heading-substrate">${esc(s.substrateTitle)}</h2>
             <span class="section-kicker">L0 · AX-02</span>
           </div>
           <div class="chip-list" id="substrate-filters"></div>
@@ -182,7 +214,7 @@ function mountShell(app: HTMLElement): void {
 
         <section class="rail-section">
           <div class="section-heading">
-            <h2 class="section-title">Ecological Guild</h2>
+            <h2 class="section-title" id="heading-guild">${esc(s.guildTitle)}</h2>
             <span class="section-kicker">L3 · AX-07</span>
           </div>
           <div class="chip-list" id="guild-filters"></div>
@@ -190,8 +222,8 @@ function mountShell(app: HTMLElement): void {
 
         <section class="rail-section">
           <div class="section-heading">
-            <h2 class="section-title">Custom MRCA Calculator</h2>
-            <button class="btn btn-subtle" id="btn-clear-mrca" type="button">Clear</button>
+            <h2 class="section-title" id="heading-mrca">${esc(s.mrcaTitle)}</h2>
+            <button class="btn btn-subtle" id="btn-clear-mrca" type="button">${esc(s.mrcaClear)}</button>
           </div>
           <div id="mrca-panel"></div>
         </section>
@@ -200,24 +232,24 @@ function mountShell(app: HTMLElement): void {
       <main class="stage">
         <div class="sandbox-banner" id="sandbox-banner" hidden>
           <div class="sandbox-banner-copy">
-            <span class="badge badge-hypothetical">SANDBOX PREVIEW</span>
-            <span id="sandbox-banner-text">Previewing local draft bundle</span>
+            <span class="badge badge-hypothetical" id="sandbox-banner-badge">${esc(s.sandboxPreviewBadge)}</span>
+            <span id="sandbox-banner-text">${esc(s.sandboxPreviewDefault)}</span>
           </div>
           <div class="sandbox-banner-actions">
-            <button class="btn btn-subtle" id="btn-banner-edit-sandbox" type="button">Open Sandbox</button>
-            <button class="btn" id="btn-reset-canonical" type="button">Reset to Canonical</button>
+            <button class="btn btn-subtle" id="btn-banner-edit-sandbox" type="button">${esc(s.openSandbox)}</button>
+            <button class="btn" id="btn-reset-canonical" type="button">${esc(s.resetCanonical)}</button>
           </div>
         </div>
         <div id="forest-canvas" aria-label="Interactive phylogenetic forest graph"></div>
         <div class="stage-legend">
-          <span class="legend-item"><span class="swatch swatch-root"></span>OriginRoot (L1)</span>
-          <span class="legend-item"><span class="swatch swatch-clade"></span>CladeNode (L1)</span>
-          <span class="legend-item"><span class="swatch swatch-composite"></span>Composite (L2)</span>
-          <span class="legend-item"><span class="swatch swatch-condition"></span>Condition (L2)</span>
-          <span class="legend-item"><span class="swatch swatch-appendix"></span>Appendix (L2)</span>
-          <span class="legend-item"><span class="line-swatch line-backbone"></span>Backbone</span>
-          <span class="legend-item"><span class="line-swatch line-reticulate"></span>Reticulate</span>
-          <span class="legend-item"><span class="line-swatch line-structural"></span>L2 Link</span>
+          <span class="legend-item"><span class="swatch swatch-root"></span><span id="legend-root">${esc(s.legendRoot)}</span></span>
+          <span class="legend-item"><span class="swatch swatch-clade"></span><span id="legend-clade">${esc(s.legendClade)}</span></span>
+          <span class="legend-item"><span class="swatch swatch-composite"></span><span id="legend-composite">${esc(s.legendComposite)}</span></span>
+          <span class="legend-item"><span class="swatch swatch-condition"></span><span id="legend-condition">${esc(s.legendCondition)}</span></span>
+          <span class="legend-item"><span class="swatch swatch-appendix"></span><span id="legend-appendix">${esc(s.legendAppendix)}</span></span>
+          <span class="legend-item"><span class="line-swatch line-backbone"></span><span id="legend-backbone">${esc(s.legendBackbone)}</span></span>
+          <span class="legend-item"><span class="line-swatch line-reticulate"></span><span id="legend-reticulate">${esc(s.legendReticulate)}</span></span>
+          <span class="legend-item"><span class="line-swatch line-structural"></span><span id="legend-l2-link">${esc(s.legendL2Link)}</span></span>
         </div>
       </main>
 
@@ -228,20 +260,36 @@ function mountShell(app: HTMLElement): void {
 }
 
 function initAtlas(state: AtlasState): void {
+  const brandTitle = document.querySelector<HTMLElement>("#brand-title");
+  const brandSubtitle = document.querySelector<HTMLElement>("#brand-subtitle");
+  const btnLangZh = document.querySelector<HTMLButtonElement>("#btn-lang-zh");
+  const btnLangEn = document.querySelector<HTMLButtonElement>("#btn-lang-en");
   const canvasEl = document.querySelector<HTMLElement>("#forest-canvas");
   const inspectorEl = document.querySelector<HTMLElement>("#specimen-inspector");
   const wasmBadge = document.querySelector<HTMLElement>("#wasm-status");
+  const exportGroup = document.querySelector<HTMLElement>("#export-group");
+  const headingSearch = document.querySelector<HTMLElement>("#heading-search");
   const searchInput = document.querySelector<HTMLInputElement>("#atlas-search-input");
   const searchClear = document.querySelector<HTMLButtonElement>("#atlas-search-clear");
   const searchResultsEl = document.querySelector<HTMLElement>("#atlas-search-results");
+  const headingVernacular = document.querySelector<HTMLElement>("#heading-vernacular");
+  const labelVernacular = document.querySelector<HTMLElement>("#label-vernacular");
   const vernacularSelect = document.querySelector<HTMLSelectElement>("#vernacular-select");
   const btnEraAll = document.querySelector<HTMLButtonElement>("#btn-era-all");
   const btnEraYear = document.querySelector<HTMLButtonElement>("#btn-era-year");
+  const labelHistoricalYear = document.querySelector<HTMLElement>("#label-historical-year");
   const yearSlider = document.querySelector<HTMLInputElement>("#year-slider");
   const yearReadout = document.querySelector<HTMLElement>("#year-readout");
   const vernacularReadout = document.querySelector<HTMLElement>("#vernacular-readout");
+  const headingEvidence = document.querySelector<HTMLElement>("#heading-evidence");
+  const labelEvidence = document.querySelector<HTMLElement>("#label-evidence");
+  const evidenceSelect = document.querySelector<HTMLSelectElement>("#evidence-select");
+  const evidenceReadout = document.querySelector<HTMLElement>("#evidence-readout");
+  const headingSubstrate = document.querySelector<HTMLElement>("#heading-substrate");
   const substrateFilters = document.querySelector<HTMLElement>("#substrate-filters");
+  const headingGuild = document.querySelector<HTMLElement>("#heading-guild");
   const guildFilters = document.querySelector<HTMLElement>("#guild-filters");
+  const headingMrca = document.querySelector<HTMLElement>("#heading-mrca");
   const mrcaPanel = document.querySelector<HTMLElement>("#mrca-panel");
   const btnClearMrca = document.querySelector<HTMLButtonElement>("#btn-clear-mrca");
   const btnReticulate = document.querySelector<HTMLButtonElement>("#toggle-reticulate");
@@ -251,20 +299,36 @@ function initAtlas(state: AtlasState): void {
   const btnBannerEditSandbox = document.querySelector<HTMLButtonElement>("#btn-banner-edit-sandbox");
   const btnResetCanonical = document.querySelector<HTMLButtonElement>("#btn-reset-canonical");
   const sandboxBanner = document.querySelector<HTMLElement>("#sandbox-banner");
+  const sandboxBannerBadge = document.querySelector<HTMLElement>("#sandbox-banner-badge");
   const sandboxBannerText = document.querySelector<HTMLElement>("#sandbox-banner-text");
   const btnCopyLink = document.querySelector<HTMLButtonElement>("#btn-copy-link");
   const btnExportPng = document.querySelector<HTMLButtonElement>("#btn-export-png");
   const btnExportSvg = document.querySelector<HTMLButtonElement>("#btn-export-svg");
   const playgroundRoot = document.querySelector<HTMLElement>("#playground-root");
 
+  const legendMap: Array<[string, keyof ReturnType<typeof getStrings>]> = [
+    ["#legend-root", "legendRoot"],
+    ["#legend-clade", "legendClade"],
+    ["#legend-composite", "legendComposite"],
+    ["#legend-condition", "legendCondition"],
+    ["#legend-appendix", "legendAppendix"],
+    ["#legend-backbone", "legendBackbone"],
+    ["#legend-reticulate", "legendReticulate"],
+    ["#legend-l2-link", "legendL2Link"],
+  ];
+
   if (
     !canvasEl ||
     !inspectorEl ||
     !wasmBadge ||
+    !btnLangZh ||
+    !btnLangEn ||
     !searchInput ||
     !searchClear ||
     !searchResultsEl ||
     !vernacularSelect ||
+    !evidenceSelect ||
+    !evidenceReadout ||
     !btnEraAll ||
     !btnEraYear ||
     !yearSlider ||
@@ -290,38 +354,155 @@ function initAtlas(state: AtlasState): void {
     return;
   }
 
-  if (state.atlas) {
-    wasmBadge.textContent = "Wasm: ready";
-    wasmBadge.classList.add("ready");
-  } else {
-    wasmBadge.textContent = "Wasm: unavailable";
-    wasmBadge.classList.add("fallback");
-  }
-
   let searchIndex = buildSearchIndex(state.bundle);
+  let evidenceIndex: Map<string, EvidenceCitationBundle> = buildEvidenceReverseIndex(
+    state.bundle,
+  );
   let activeSearchItems: SearchEntry[] = [];
   let activeSearchIdx = 0;
   const activeSubstrates = new Set<string>();
 
-  function refreshBundleRegistries(): void {
-    if (!vernacularSelect) {
+  function populateSelectors(): void {
+    if (!vernacularSelect || !evidenceSelect) {
       return;
     }
-    searchIndex = buildSearchIndex(state.bundle);
+    const s = getStrings(state.locale);
+    const prevVern = state.vernacularId;
+    const prevEv = state.evidenceId;
     vernacularSelect.innerHTML = [
-      `<option value="">— None (Show Full Forest) —</option>`,
+      `<option value="">${esc(s.vernacularNone)}</option>`,
       ...state.bundle.vernaculars.map(
         (v) =>
           `<option value="${esc(v.id)}">${esc(v.term)} [${esc(v.computed_phylogenetic_grade)}]</option>`,
       ),
     ].join("");
+    vernacularSelect.value = prevVern;
+
+    const sortedEvidence = [...evidenceIndex.values()].sort((a, b) =>
+      a.record.id.localeCompare(b.record.id),
+    );
+    evidenceSelect.innerHTML = [
+      `<option value="">${esc(s.evidenceNone)}</option>`,
+      ...sortedEvidence.map(
+        (entry) =>
+          `<option value="${esc(entry.record.id)}">${esc(entry.record.id)} · ${esc(entry.record.title)} (${entry.totalCitations})</option>`,
+      ),
+    ].join("");
+    evidenceSelect.value = prevEv;
+  }
+
+  function refreshBundleRegistries(): void {
+    searchIndex = buildSearchIndex(state.bundle);
+    evidenceIndex = buildEvidenceReverseIndex(state.bundle);
+    populateSelectors();
     activeSubstrates.clear();
     state.bundle.roots.forEach((r) => activeSubstrates.add(r.primary_substrate));
     state.bundle.clades.forEach((c) => activeSubstrates.add(c.substrate));
     state.bundle.appendices.forEach((a) => activeSubstrates.add(a.substrate));
   }
 
+  function applyLocaleCopy(): void {
+    const s = getStrings(state.locale);
+    saveLocale(state.locale);
+    if (brandTitle) {
+      brandTitle.textContent = s.brandTitle;
+    }
+    if (brandSubtitle) {
+      brandSubtitle.textContent = s.brandSubtitle;
+    }
+    if (btnLangZh && btnLangEn) {
+      btnLangZh.classList.toggle("active", state.locale === "zh-Hant");
+      btnLangEn.classList.toggle("active", state.locale === "en");
+    }
+    if (wasmBadge) {
+      wasmBadge.textContent = state.atlas ? s.wasmReady : s.wasmUnavailable;
+      wasmBadge.classList.toggle("ready", Boolean(state.atlas));
+      wasmBadge.classList.toggle("fallback", !state.atlas);
+    }
+    if (btnReticulate) {
+      btnReticulate.textContent = s.toggleReticulate;
+    }
+    if (btnL2) {
+      btnL2.textContent = s.toggleL2;
+    }
+    if (btnFit) {
+      btnFit.textContent = s.fitForest;
+    }
+    if (btnOpenPlayground) {
+      btnOpenPlayground.textContent = s.sandbox;
+    }
+    if (btnCopyLink && !btnCopyLink.classList.contains("btn-copy-ok")) {
+      btnCopyLink.textContent = s.copyLink;
+    }
+    if (exportGroup) {
+      exportGroup.setAttribute("aria-label", s.exportGroupAria);
+    }
+    if (headingSearch) {
+      headingSearch.textContent = s.searchTitle;
+    }
+    if (searchInput) {
+      searchInput.placeholder = s.searchPlaceholder;
+      searchInput.setAttribute("aria-label", s.searchPlaceholder);
+    }
+    if (searchClear) {
+      searchClear.setAttribute("aria-label", s.searchClearAria);
+    }
+    if (headingVernacular) {
+      headingVernacular.textContent = s.vernacularTitle;
+    }
+    if (labelVernacular) {
+      labelVernacular.textContent = s.vernacularLabel;
+    }
+    if (btnEraAll) {
+      btnEraAll.textContent = s.allEras;
+    }
+    if (btnEraYear) {
+      btnEraYear.textContent = s.yearSlice;
+    }
+    if (labelHistoricalYear) {
+      labelHistoricalYear.textContent = s.historicalYear;
+    }
+    if (headingEvidence) {
+      headingEvidence.textContent = s.evidenceTitle;
+    }
+    if (labelEvidence) {
+      labelEvidence.textContent = s.evidenceLabel;
+    }
+    if (headingSubstrate) {
+      headingSubstrate.textContent = s.substrateTitle;
+    }
+    if (headingGuild) {
+      headingGuild.textContent = s.guildTitle;
+    }
+    if (headingMrca) {
+      headingMrca.textContent = s.mrcaTitle;
+    }
+    if (btnClearMrca) {
+      btnClearMrca.textContent = s.mrcaClear;
+    }
+    if (sandboxBannerBadge) {
+      sandboxBannerBadge.textContent = s.sandboxPreviewBadge;
+    }
+    if (btnBannerEditSandbox) {
+      btnBannerEditSandbox.textContent = s.openSandbox;
+    }
+    if (btnResetCanonical) {
+      btnResetCanonical.textContent = s.resetCanonical;
+    }
+    for (const [selector, key] of legendMap) {
+      const el = document.querySelector<HTMLElement>(selector);
+      const val = s[key];
+      if (el && typeof val === "string") {
+        el.textContent = val;
+      }
+    }
+    populateSelectors();
+  }
+
   refreshBundleRegistries();
+  if (state.evidenceId && evidenceIndex.get(state.evidenceId)?.hasL2Target) {
+    state.showL2 = true;
+  }
 
   const view = new ForestView(canvasEl, state.bundle, (evt) => {
     if (evt.type === "node" && evt.id && evt.shiftKey) {
@@ -332,10 +513,51 @@ function initAtlas(state: AtlasState): void {
       }
     }
     state.tracedAncestors.clear();
+    if (evt.type === "empty") {
+      state.evidenceId = "";
+    }
     state.selectedId = evt.id;
     state.selectedKind = evt.type;
     syncAll();
   });
+
+  function selectEvidence(evId: string): void {
+    const entry = evidenceIndex.get(evId);
+    if (!entry) {
+      return;
+    }
+    state.tracedAncestors.clear();
+    state.vernacularId = "";
+    state.substrateFilter = "";
+    state.guildFilter = "";
+    state.evidenceId = evId;
+    if (entry.hasL2Target) {
+      state.showL2 = true;
+    }
+    state.selectedId = evId;
+    state.selectedKind = "evidence";
+    syncAll();
+    if (entry.graphNodeIds.length > 0) {
+      view.focusElements(entry.graphNodeIds);
+    }
+  }
+
+  function selectVernacular(vId: string): void {
+    state.tracedAncestors.clear();
+    state.substrateFilter = "";
+    state.guildFilter = "";
+    state.evidenceId = "";
+    state.vernacularId = vId;
+    state.eraMode = "all";
+    state.selectedId = null;
+    state.selectedKind = "empty";
+    const targets = getActiveVernacularTargetIds(vId, null);
+    if (targets.some((id) => isL2Entity(state.bundle, id))) {
+      state.showL2 = true;
+    }
+    syncAll();
+    view.focusElements(targets);
+  }
 
   function getActiveVernacularTargetIds(
     vernacularId: string,
@@ -398,6 +620,7 @@ function initAtlas(state: AtlasState): void {
     if (!searchInput || !searchClear || !searchResultsEl) {
       return;
     }
+    const s = getStrings(state.locale);
     const query = searchInput.value;
     const trimmed = query.trim();
     searchClear.hidden = query.length === 0;
@@ -416,14 +639,14 @@ function initAtlas(state: AtlasState): void {
     }
 
     if (result.total === 0) {
-      searchResultsEl.innerHTML = `<p class="search-meta">No matches for "${esc(trimmed)}"</p>`;
+      searchResultsEl.innerHTML = `<p class="search-meta">${esc(s.searchNoMatches(trimmed))}</p>`;
       return;
     }
 
     const metaText =
       result.total > result.items.length
-        ? `Showing top ${result.items.length} of ${result.total} matches`
-        : `${result.total} match${result.total === 1 ? "" : "es"}`;
+        ? s.searchTopMatches(result.items.length, result.total)
+        : s.searchMatchCount(result.total);
 
     searchResultsEl.innerHTML = `
       <p class="search-meta">${esc(metaText)}</p>
@@ -471,6 +694,7 @@ function initAtlas(state: AtlasState): void {
       entry.kind === "appendix"
     ) {
       state.vernacularId = "";
+      state.evidenceId = "";
       state.substrateFilter = "";
       state.guildFilter = "";
       if (entry.kind === "composite" || entry.kind === "condition" || entry.kind === "appendix") {
@@ -481,20 +705,12 @@ function initAtlas(state: AtlasState): void {
       syncAll();
       view.focusElement(entry.id);
     } else if (entry.kind === "vernacular") {
-      state.substrateFilter = "";
-      state.guildFilter = "";
-      state.vernacularId = entry.id;
-      state.eraMode = "all";
-      state.selectedId = null;
-      state.selectedKind = "empty";
-      const targets = getActiveVernacularTargetIds(entry.id, null);
-      if (targets.some((id) => isL2Entity(state.bundle, id))) {
-        state.showL2 = true;
-      }
-      syncAll();
-      view.focusElements(targets);
+      selectVernacular(entry.id);
+    } else if (entry.kind === "evidence") {
+      selectEvidence(entry.id);
     } else if (entry.kind === "guild") {
       state.vernacularId = "";
+      state.evidenceId = "";
       state.substrateFilter = "";
       state.guildFilter = entry.id;
       state.showL2 = true;
@@ -502,6 +718,7 @@ function initAtlas(state: AtlasState): void {
       view.focusElements(getFilterMatchingIds());
     } else if (entry.kind === "substrate") {
       state.vernacularId = "";
+      state.evidenceId = "";
       state.guildFilter = "";
       state.substrateFilter = entry.id;
       state.showL2 = true;
@@ -524,12 +741,13 @@ function initAtlas(state: AtlasState): void {
     if (!substrateFilters) {
       return;
     }
-    const items = state.bundle.substrates.filter((s) => activeSubstrates.has(s.code));
+    const s = getStrings(state.locale);
+    const items = state.bundle.substrates.filter((sub) => activeSubstrates.has(sub.code));
     substrateFilters.innerHTML = [
-      `<button class="chip ${state.substrateFilter === "" ? "active" : ""}" data-substrate="" type="button">All</button>`,
+      `<button class="chip ${state.substrateFilter === "" ? "active" : ""}" data-substrate="" type="button">${esc(s.filterAll)}</button>`,
       ...items.map(
-        (s) =>
-          `<button class="chip chip-mono ${state.substrateFilter === s.code ? "active" : ""}" data-substrate="${esc(s.code)}" title="${esc(s.label_zh)}: ${esc(s.description)}" type="button">${esc(s.code.replace("SUB:", ""))}</button>`,
+        (sub) =>
+          `<button class="chip chip-mono ${state.substrateFilter === sub.code ? "active" : ""}" data-substrate="${esc(sub.code)}" title="${esc(sub.label_zh)}: ${esc(sub.description)}" type="button">${esc(sub.code.replace("SUB:", ""))}</button>`,
       ),
     ].join("");
     substrateFilters.querySelectorAll<HTMLButtonElement>("[data-substrate]").forEach((btn) => {
@@ -545,11 +763,12 @@ function initAtlas(state: AtlasState): void {
     if (!guildFilters) {
       return;
     }
+    const s = getStrings(state.locale);
     guildFilters.innerHTML = [
-      `<button class="chip ${state.guildFilter === "" ? "active" : ""}" data-guild="" type="button">All</button>`,
+      `<button class="chip ${state.guildFilter === "" ? "active" : ""}" data-guild="" type="button">${esc(s.filterAll)}</button>`,
       ...state.bundle.guilds.map(
         (g) =>
-          `<button class="chip ${state.guildFilter === g.id ? "active" : ""}" data-guild="${esc(g.id)}" title="${esc(g.description)}" type="button">${esc(g.label_zh ?? g.label)}</button>`,
+          `<button class="chip ${state.guildFilter === g.id ? "active" : ""}" data-guild="${esc(g.id)}" title="${esc(g.description)}" type="button">${esc(formatEntityPrimary(g.label, g.label_zh, state.locale))}</button>`,
       ),
     ].join("");
     guildFilters.querySelectorAll<HTMLButtonElement>("[data-guild]").forEach((btn) => {
@@ -579,6 +798,7 @@ function initAtlas(state: AtlasState): void {
       return { activeIds, mrcaIds };
     }
 
+    const s = getStrings(state.locale);
     const yearArg = state.eraMode === "year" ? state.year : null;
     let grade: PhylogeneticGrade = base.computed_phylogenetic_grade;
     let mrcaList: string[] = base.mrca_clade_ids;
@@ -598,15 +818,15 @@ function initAtlas(state: AtlasState): void {
 
     const mrcaText =
       mrcaList.length > 0
-        ? mrcaList.map((id) => esc(targetDisplay(state.bundle, id))).join(", ")
-        : "None (disjoint / non-clade)";
+        ? mrcaList.map((id) => esc(targetDisplay(state.bundle, id, state.locale))).join(", ")
+        : esc(s.mrcaNone);
 
     const mappingHtml = base.mappings
       .map((m) => {
         const isActive = activeIds.has(m.target.target_id);
         return `
           <li class="mapping-item ${isActive ? "active" : "inactive"}">
-            <span>${esc(targetDisplay(state.bundle, m.target.target_id))}</span>
+            <span>${esc(targetDisplay(state.bundle, m.target.target_id, state.locale))}</span>
             <span class="mono">${esc(m.era_span.label)}</span>
           </li>
         `;
@@ -616,15 +836,68 @@ function initAtlas(state: AtlasState): void {
     vernacularReadout.innerHTML = `
       <div class="resolution-box">
         <div class="resolution-row">
-          <span class="resolution-label">Computed Grade</span>
+          <span class="resolution-label">${esc(s.computedGrade)}</span>
           <span class="${gradeBadgeClass(grade)}" id="vernacular-grade-badge">${esc(grade)}</span>
         </div>
-        <div class="resolution-mrca">MRCA: ${mrcaText}</div>
+        <div class="resolution-mrca">${esc(s.mrcaLabel)}: ${mrcaText}</div>
         <ul class="mapping-list">${mappingHtml}</ul>
       </div>
     `;
 
     return { activeIds, mrcaIds };
+  }
+
+  function renderEvidenceReadout(): Set<string> {
+    const citedIds = new Set<string>();
+    if (!evidenceReadout) {
+      return citedIds;
+    }
+    if (!state.evidenceId) {
+      evidenceReadout.innerHTML = "";
+      return citedIds;
+    }
+    const entry = evidenceIndex.get(state.evidenceId);
+    if (!entry) {
+      evidenceReadout.innerHTML = "";
+      return citedIds;
+    }
+    entry.graphNodeIds.forEach((id) => citedIds.add(id));
+    const s = getStrings(state.locale);
+    evidenceReadout.innerHTML = `
+      <div class="resolution-box">
+        <div class="resolution-row">
+          <span class="mono" style="color: var(--gold);">${esc(entry.record.id)}</span>
+          <span class="evidence-count-pill">${esc(s.evidenceCitations(entry.totalCitations))}</span>
+        </div>
+        <div class="resolution-mrca">${esc(entry.record.title)}</div>
+        <div class="evidence-quick-actions">
+          <button class="btn btn-subtle" id="btn-evidence-open-dossier" type="button">${esc(s.evidenceOpenDossier)}</button>
+          <button class="btn btn-subtle" id="btn-evidence-clear" type="button">${esc(s.evidenceClear)}</button>
+        </div>
+      </div>
+    `;
+    const openBtn = evidenceReadout.querySelector<HTMLButtonElement>(
+      "#btn-evidence-open-dossier",
+    );
+    if (openBtn) {
+      openBtn.addEventListener("click", () => {
+        selectEvidence(entry.record.id);
+      });
+    }
+    const clearBtn = evidenceReadout.querySelector<HTMLButtonElement>(
+      "#btn-evidence-clear",
+    );
+    if (clearBtn) {
+      clearBtn.addEventListener("click", () => {
+        state.evidenceId = "";
+        if (state.selectedKind === "evidence") {
+          state.selectedId = null;
+          state.selectedKind = "empty";
+        }
+        syncAll();
+      });
+    }
+    return citedIds;
   }
 
   function renderMrcaPanel(): { cladeIds: Set<string>; mrcaIds: Set<string> } {
@@ -633,34 +906,37 @@ function initAtlas(state: AtlasState): void {
     if (!mrcaPanel) {
       return { cladeIds, mrcaIds };
     }
+    const s = getStrings(state.locale);
 
     if (cladeIds.size === 0) {
-      mrcaPanel.innerHTML = `<p class="mrca-hint">Shift+click any two or more CladeNodes on the graph (or use the Inspector button) to compute their live DAG MRCA via <code>foo-wasm</code>.</p>`;
+      mrcaPanel.innerHTML = `<p class="mrca-hint">${s.mrcaHint}</p>`;
       return { cladeIds, mrcaIds };
     }
 
     const tags = [...cladeIds]
       .map(
         (id) =>
-          `<button class="chip active" data-remove-mrca="${esc(id)}" type="button">${esc(targetDisplay(state.bundle, id))} ×</button>`,
+          `<button class="chip active" data-remove-mrca="${esc(id)}" type="button">${esc(targetDisplay(state.bundle, id, state.locale))} ×</button>`,
       )
       .join("");
 
-    let resultHtml = `<p class="mrca-hint">Wasm engine unavailable for custom MRCA calculation.</p>`;
+    let resultHtml = `<p class="mrca-hint">${esc(s.mrcaUnavailable)}</p>`;
     if (state.atlas) {
       const calc = state.atlas.computeMrcaAndGrade([...cladeIds]);
       calc.mrca_clade_ids.forEach((id) => mrcaIds.add(id));
       const mrcaText =
         calc.mrca_clade_ids.length > 0
-          ? calc.mrca_clade_ids.map((id) => esc(targetDisplay(state.bundle, id))).join(", ")
-          : "None (cross-root / disjoint)";
+          ? calc.mrca_clade_ids
+              .map((id) => esc(targetDisplay(state.bundle, id, state.locale)))
+              .join(", ")
+          : esc(s.mrcaNoneCrossRoot);
       resultHtml = `
         <div class="resolution-box">
           <div class="resolution-row">
-            <span class="resolution-label">Custom Grade</span>
+            <span class="resolution-label">${esc(s.customGrade)}</span>
             <span class="${gradeBadgeClass(calc.grade)}">${esc(calc.grade)}</span>
           </div>
-          <div class="resolution-mrca">MRCA: ${mrcaText}</div>
+          <div class="resolution-mrca">${esc(s.mrcaLabel)}: ${mrcaText}</div>
         </div>
       `;
     }
@@ -682,6 +958,7 @@ function initAtlas(state: AtlasState): void {
   function syncAll(): void {
     if (
       !vernacularSelect ||
+      !evidenceSelect ||
       !btnEraAll ||
       !btnEraYear ||
       !yearSlider ||
@@ -693,13 +970,15 @@ function initAtlas(state: AtlasState): void {
       return;
     }
 
+    const s = getStrings(state.locale);
     vernacularSelect.value = state.vernacularId;
+    evidenceSelect.value = state.evidenceId;
     btnEraAll.classList.toggle("active", state.eraMode === "all");
     btnEraYear.classList.toggle("active", state.eraMode === "year");
     yearSlider.disabled = state.eraMode === "all";
     yearSlider.value = String(state.year);
     yearReadout.textContent =
-      state.eraMode === "all" ? "All Eras" : formatYear(state.year);
+      state.eraMode === "all" ? s.allEras : formatYear(state.year);
 
     btnReticulate.classList.toggle("active", state.showReticulate);
     btnL2.classList.toggle("active", state.showL2);
@@ -710,6 +989,7 @@ function initAtlas(state: AtlasState): void {
     renderGuildChips();
 
     const vHighlight = computeVernacularHighlight();
+    const evCitedIds = renderEvidenceReadout();
     const mHighlight = renderMrcaPanel();
 
     const primaryIds = new Set<string>();
@@ -722,6 +1002,9 @@ function initAtlas(state: AtlasState): void {
     } else if (state.vernacularId) {
       dimOthers = true;
       vHighlight.activeIds.forEach((id) => primaryIds.add(id));
+    } else if (state.evidenceId && evCitedIds.size > 0) {
+      dimOthers = true;
+      evCitedIds.forEach((id) => primaryIds.add(id));
     } else if (mHighlight.cladeIds.size > 0) {
       dimOthers = true;
       mHighlight.cladeIds.forEach((id) => primaryIds.add(id));
@@ -733,7 +1016,7 @@ function initAtlas(state: AtlasState): void {
     view.applyHighlight({
       primaryIds,
       mrcaIds,
-      selectedId: state.selectedId,
+      selectedId: state.selectedKind === "evidence" ? null : state.selectedId,
       dimOthers,
     });
 
@@ -745,6 +1028,8 @@ function initAtlas(state: AtlasState): void {
         selectedKind: state.selectedKind,
         mrcaSelection: state.mrcaSelection,
         wasmReady: Boolean(state.atlas),
+        locale: state.locale,
+        evidenceIndex,
       },
       {
         onSelectEntity(id) {
@@ -767,36 +1052,74 @@ function initAtlas(state: AtlasState): void {
           }
           view.focusElement(id);
         },
+        onFocusMultiple(ids) {
+          if (ids.some((id) => isL2Entity(state.bundle, id))) {
+            state.showL2 = true;
+            syncAll();
+          }
+          view.focusElements(ids);
+        },
+        onSelectEvidence(id) {
+          selectEvidence(id);
+        },
+        onSelectVernacular(id) {
+          selectVernacular(id);
+        },
         onShortcut(key) {
           state.tracedAncestors.clear();
           state.substrateFilter = "";
           state.guildFilter = "";
           if (key === "dragon-600") {
+            state.evidenceId = "";
             state.vernacularId = "FOO-VN-000001";
             state.eraMode = "year";
             state.year = 600;
+            state.selectedId = null;
+            state.selectedKind = "empty";
             syncAll();
             view.focusElements(getActiveVernacularTargetIds("FOO-VN-000001", 600));
           } else if (key === "dragon-1400") {
+            state.evidenceId = "";
             state.vernacularId = "FOO-VN-000001";
             state.eraMode = "year";
             state.year = 1400;
+            state.selectedId = null;
+            state.selectedKind = "empty";
             syncAll();
             view.focusElements(getActiveVernacularTargetIds("FOO-VN-000001", 1400));
+          } else if (key === "naga-drift") {
+            state.evidenceId = "";
+            state.vernacularId = "FOO-VN-000011";
+            state.eraMode = "year";
+            state.year = -500;
+            state.showL2 = true;
+            state.selectedId = null;
+            state.selectedKind = "empty";
+            syncAll();
+            view.focusElements(getActiveVernacularTargetIds("FOO-VN-000011", -500));
+          } else if (key === "evidence-quetzal") {
+            selectEvidence("FOO-EV-000015");
           } else if (key === "fairy-paraphyletic") {
+            state.evidenceId = "";
             state.vernacularId = "FOO-VN-000005";
             state.eraMode = "year";
             state.year = 1400;
+            state.selectedId = null;
+            state.selectedKind = "empty";
             syncAll();
             view.focusElements(getActiveVernacularTargetIds("FOO-VN-000005", 1400));
           } else if (key === "deity-ax08") {
+            state.evidenceId = "";
             state.vernacularId = "FOO-VN-000006";
             state.eraMode = "year";
             state.year = 2026;
             state.showL2 = true;
+            state.selectedId = null;
+            state.selectedKind = "empty";
             syncAll();
             view.focusElements(getActiveVernacularTargetIds("FOO-VN-000006", 2026));
           } else if (key === "agi") {
+            state.evidenceId = "";
             state.vernacularId = "";
             state.showReticulate = true;
             state.selectedId = "FOO-RT-000003";
@@ -804,6 +1127,7 @@ function initAtlas(state: AtlasState): void {
             syncAll();
             view.focusElement("FOO-RT-000003");
           } else if (key === "vampire") {
+            state.evidenceId = "";
             state.vernacularId = "";
             state.showL2 = true;
             state.selectedId = "FOO-CD-000001";
@@ -811,6 +1135,7 @@ function initAtlas(state: AtlasState): void {
             syncAll();
             view.focusElement("FOO-CD-000001");
           } else if (key === "anomaly") {
+            state.evidenceId = "";
             state.vernacularId = "";
             state.selectedId = "FOO-CL-000008";
             state.selectedKind = "node";
@@ -825,6 +1150,7 @@ function initAtlas(state: AtlasState): void {
           const ancestors = state.atlas.backboneAncestors(cladeId);
           state.tracedAncestors = new Set(ancestors);
           state.vernacularId = "";
+          state.evidenceId = "";
           syncAll();
           view.focusElements(ancestors);
         },
@@ -864,16 +1190,18 @@ function initAtlas(state: AtlasState): void {
     state.substrateFilter = "";
     state.guildFilter = "";
     state.vernacularId = "";
+    state.evidenceId = "";
     state.eraMode = "all";
     state.selectedId = null;
     state.selectedKind = "empty";
 
-    const firstNodeId = result.draft_entity_ids.find((id) =>
-      nextBundle.roots.some((r) => r.id === id) ||
-      nextBundle.clades.some((c) => c.id === id) ||
-      nextBundle.composites.some((c) => c.id === id) ||
-      nextBundle.conditions.some((c) => c.id === id) ||
-      nextBundle.appendices.some((a) => a.id === id),
+    const firstNodeId = result.draft_entity_ids.find(
+      (id) =>
+        nextBundle.roots.some((r) => r.id === id) ||
+        nextBundle.clades.some((c) => c.id === id) ||
+        nextBundle.composites.some((c) => c.id === id) ||
+        nextBundle.conditions.some((c) => c.id === id) ||
+        nextBundle.appendices.some((a) => a.id === id),
     );
     if (firstNodeId) {
       if (isL2Entity(nextBundle, firstNodeId)) {
@@ -902,6 +1230,7 @@ function initAtlas(state: AtlasState): void {
     state.substrateFilter = "";
     state.guildFilter = "";
     state.vernacularId = "";
+    state.evidenceId = "";
     state.eraMode = "all";
     state.selectedId = null;
     state.selectedKind = "empty";
@@ -913,17 +1242,35 @@ function initAtlas(state: AtlasState): void {
     requestAnimationFrame(() => view.fit());
   }
 
-  const playground = mountPlayground(playgroundRoot, {
-    onValidate(source, format, mergeWithBase) {
-      if (!state.canonicalAtlas) {
-        return null;
-      }
-      return state.canonicalAtlas.validateDraft(source, format, mergeWithBase);
+  const playground = mountPlayground(
+    playgroundRoot,
+    {
+      onValidate(source, format, mergeWithBase) {
+        if (!state.canonicalAtlas) {
+          return null;
+        }
+        return state.canonicalAtlas.validateDraft(source, format, mergeWithBase);
+      },
+      onApplyBundle(result) {
+        applySandboxBundle(result);
+      },
     },
-    onApplyBundle(result) {
-      applySandboxBundle(result);
-    },
-  });
+    state.locale,
+  );
+
+  function switchLocale(next: AtlasLocale): void {
+    if (state.locale === next) {
+      return;
+    }
+    state.locale = next;
+    applyLocaleCopy();
+    playground.setLocale(next);
+    renderSearchResults();
+    syncAll();
+  }
+
+  btnLangZh.addEventListener("click", () => switchLocale("zh-Hant"));
+  btnLangEn.addEventListener("click", () => switchLocale("en"));
 
   // Wire search input and keyboard shortcuts.
   searchInput.addEventListener("input", () => {
@@ -994,7 +1341,24 @@ function initAtlas(state: AtlasState): void {
   vernacularSelect.addEventListener("change", () => {
     state.tracedAncestors.clear();
     state.vernacularId = vernacularSelect.value;
+    if (state.vernacularId) {
+      state.evidenceId = "";
+    }
     syncAll();
+  });
+
+  evidenceSelect.addEventListener("change", () => {
+    const val = evidenceSelect.value;
+    if (val) {
+      selectEvidence(val);
+    } else {
+      state.evidenceId = "";
+      if (state.selectedKind === "evidence") {
+        state.selectedId = null;
+        state.selectedKind = "empty";
+      }
+      syncAll();
+    }
   });
 
   btnEraAll.addEventListener("click", () => {
@@ -1060,13 +1424,14 @@ function initAtlas(state: AtlasState): void {
   btnCopyLink.addEventListener("click", () => {
     const shareUrl = buildPermalinkUrl(state, true);
     void copyTextToClipboard(shareUrl).then((ok) => {
-      btnCopyLink.textContent = ok ? "Copied" : "Copy Failed";
+      const s = getStrings(state.locale);
+      btnCopyLink.textContent = ok ? s.copied : s.copyFailed;
       btnCopyLink.classList.toggle("btn-copy-ok", ok);
       if (copyTimer !== null) {
         window.clearTimeout(copyTimer);
       }
       copyTimer = window.setTimeout(() => {
-        btnCopyLink.textContent = "Copy Link";
+        btnCopyLink.textContent = getStrings(state.locale).copyLink;
         btnCopyLink.classList.remove("btn-copy-ok");
         copyTimer = null;
       }, 1800);
@@ -1081,10 +1446,18 @@ function initAtlas(state: AtlasState): void {
     view.exportSvg("forest-of-origins-atlas.svg");
   });
 
+  applyLocaleCopy();
   syncAll();
   requestAnimationFrame(() => {
     if (state.selectedId && state.selectedKind === "node") {
       view.focusElement(state.selectedId);
+    } else if (state.selectedKind === "evidence" && state.evidenceId) {
+      const ids = evidenceIndex.get(state.evidenceId)?.graphNodeIds ?? [];
+      if (ids.length > 0) {
+        view.focusElements(ids);
+      } else {
+        view.fit();
+      }
     } else if (state.vernacularId) {
       const yearArg = state.eraMode === "year" ? state.year : null;
       view.focusElements(getActiveVernacularTargetIds(state.vernacularId, yearArg));
@@ -1103,7 +1476,9 @@ async function boot(): Promise<void> {
   if (!app) {
     return;
   }
-  mountShell(app);
+  const initialLocale = loadInitialLocale(window.location.search);
+  saveLocale(initialLocale);
+  mountShell(app, initialLocale);
 
   let bundleJson: string;
   let bundle: ResolvedBundle;
@@ -1139,8 +1514,8 @@ async function boot(): Promise<void> {
   const initial = parsePermalinkState(window.location.search, bundle);
   const selectedId = initial.selectedId ?? null;
   const selectedKind = initial.selectedKind ?? "empty";
-  const showL2 =
-    initial.showL2 ?? true;
+  const showL2 = initial.showL2 ?? true;
+  const locale = initial.locale ?? initialLocale;
 
   initAtlas({
     canonicalBundle: bundle,
@@ -1157,6 +1532,8 @@ async function boot(): Promise<void> {
     selectedId,
     selectedKind,
     vernacularId: initial.vernacularId ?? "",
+    evidenceId: initial.evidenceId ?? "",
+    locale,
     eraMode: initial.eraMode ?? "all",
     year: initial.year ?? 600,
     substrateFilter: initial.substrateFilter ?? "",

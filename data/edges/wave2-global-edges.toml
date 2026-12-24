@@ -1,0 +1,176 @@
+schema_version = "0.1.0"
+
+[[edges]]
+id = "FOO-ED-000025"
+target_id = "FOO-CL-000021"
+edge_type = "VERTICAL_DESCENT"
+weight = 1.0
+
+[edges.source]
+source_type = "Clade"
+source_id = "FOO-CL-000001"
+
+[edges.epistemic]
+status = "RESOLVED"
+confidence = 0.99
+evidence_ids = [
+  "FOO-EV-000001",
+]
+
+[[edges]]
+id = "FOO-ED-000026"
+target_id = "FOO-CL-000022"
+edge_type = "VERTICAL_DESCENT"
+weight = 1.0
+
+[edges.source]
+source_type = "Clade"
+source_id = "FOO-CL-000001"
+
+[edges.epistemic]
+status = "RESOLVED"
+confidence = 0.99
+evidence_ids = [
+  "FOO-EV-000001",
+]
+
+[[edges]]
+id = "FOO-ED-000027"
+target_id = "FOO-CL-000023"
+edge_type = "VERTICAL_DESCENT"
+weight = 0.9
+
+[edges.source]
+source_type = "Root"
+source_id = "FOO-RT-000002"
+
+[edges.epistemic]
+status = "HYPOTHETICAL"
+confidence = 0.2
+falsifiable_predictions = [
+  "Hydro-vortex atmospheric morphs would originate within the same meteorological dissipative root as East Asian dragon hypotheses.",
+]
+evidence_ids = [
+  "FOO-EV-000017",
+]
+
+[[edges]]
+id = "FOO-ED-000028"
+target_id = "FOO-CL-000024"
+edge_type = "VERTICAL_DESCENT"
+weight = 0.65
+
+[edges.source]
+source_type = "Clade"
+source_id = "FOO-CL-000017"
+
+[edges.epistemic]
+status = "HYPOTHETICAL"
+confidence = 0.19
+falsifiable_predictions = [
+  "Lightning-arc raptor morphs would conserve magnetohydrodynamic stabilization modes derived from the plasma stem.",
+]
+evidence_ids = [
+  "FOO-EV-000016",
+]
+
+[[edges]]
+id = "FOO-ED-000029"
+target_id = "FOO-CL-000025"
+edge_type = "MEMETIC_BRANCH"
+weight = 0.75
+
+[edges.source]
+source_type = "Clade"
+source_id = "FOO-CL-000007"
+
+[edges.epistemic]
+status = "HYPOTHETICAL"
+confidence = 0.45
+falsifiable_predictions = [
+  "Trickster-weaver narratives share structural cultural ancestry with broader domestic and social-memory archetypes.",
+]
+evidence_ids = [
+  "FOO-EV-000016",
+]
+
+[[edges]]
+id = "FOO-ED-000030"
+target_id = "FOO-CL-000026"
+edge_type = "HYBRID_ORIGIN"
+weight = 0.5
+
+[edges.source]
+source_type = "Clade"
+source_id = "FOO-CL-000005"
+
+[edges.epistemic]
+status = "HYPOTHETICAL"
+confidence = 0.15
+falsifiable_predictions = [
+  "Equatorial monsoon-serpent hybrids would retain upper-tropospheric storm-coupling signatures inherited from East Asian dragon lineages.",
+]
+evidence_ids = [
+  "FOO-EV-000014",
+]
+
+[[edges]]
+id = "FOO-ED-000031"
+target_id = "FOO-CL-000026"
+edge_type = "HYBRID_ORIGIN"
+weight = 0.5
+
+[edges.source]
+source_type = "Clade"
+source_id = "FOO-CL-000023"
+
+[edges.epistemic]
+status = "HYPOTHETICAL"
+confidence = 0.15
+falsifiable_predictions = [
+  "Equatorial monsoon-serpent hybrids would retain boundary-layer hydrological circulation traits from hydro-vortex serpents.",
+]
+evidence_ids = [
+  "FOO-EV-000017",
+]
+
+[[edges]]
+id = "FOO-ED-000032"
+target_id = "FOO-CL-000023"
+edge_type = "HORIZONTAL_TRANSFER"
+weight = 0.5
+
+[edges.source]
+source_type = "Clade"
+source_id = "FOO-CL-000021"
+
+[edges.epistemic]
+status = "HYPOTHETICAL"
+confidence = 0.4
+falsifiable_predictions = [
+  "Serpentine locomotion imagery transfers horizontally from biological squamates into monsoon vortex folklore without shared ancestry.",
+]
+evidence_ids = [
+  "FOO-EV-000014",
+  "FOO-EV-000015",
+]
+
+[[edges]]
+id = "FOO-ED-000033"
+target_id = "FOO-CL-000024"
+edge_type = "HORIZONTAL_TRANSFER"
+weight = 0.45
+
+[edges.source]
+source_type = "Clade"
+source_id = "FOO-CL-000022"
+
+[edges.epistemic]
+status = "HYPOTHETICAL"
+confidence = 0.38
+falsifiable_predictions = [
+  "Raptor silhouette and soaring-flight cues transfer horizontally into storm-plasma bird accounts without biological descent.",
+]
+evidence_ids = [
+  "FOO-EV-000016",
+]

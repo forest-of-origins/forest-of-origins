@@ -1,0 +1,41 @@
+schema_version = "0.1.0"
+
+[[evidence]]
+id = "FOO-EV-000013"
+title = "Mesopotamian Cuneiform Natural-History & Lamassu Reliefs"
+source_kind = "historical_folklore"
+culture_or_region = "Mesopotamia"
+citation = "Neo-Assyrian royal palace portal reliefs (9c-7c BCE) and Akkadian protective-genius cuneiform tablets"
+summary = "Archaeological and textual records framing winged human-headed bull guardians as monumental apotropaic vessels pairing protective archetypes with carved alabaster."
+
+[[evidence]]
+id = "FOO-EV-000014"
+title = "Vedic & Puranic Nāga and Garuda Naturalistic Compendia"
+source_kind = "historical_folklore"
+culture_or_region = "South Asia / India"
+citation = "Sanskrit Vedic hymns, Mahabharata serpent chronicles, and Puranic cosmological treatises (1200 BCE-10c CE)"
+summary = "Long-horizon texts connecting biological snakes and raptors with monsoon hydrology, subterranean water guardians, and reversible serpent-morph motifs."
+
+[[evidence]]
+id = "FOO-EV-000015"
+title = "Mesoamerican Feathered Serpent Codices & Iconography"
+source_kind = "historical_folklore"
+culture_or_region = "Mesoamerica / Americas"
+citation = "Teotihuacan relief sculptures, Classic Maya stelae, and Postclassic Nahua codices (2c BCE-16c CE)"
+summary = "Iconographic and textual records integrating plumed avian forms, serpentine biology, and seasonal rainfall circulation into composite Quetzalcoatl / Kukulkán imagery."
+
+[[evidence]]
+id = "FOO-EV-000016"
+title = "West & Southern African Trickster and Lightning-Bird Traditions"
+source_kind = "historical_folklore"
+culture_or_region = "Sub-Saharan Africa"
+citation = "Akan Anansi oral corpora and Zulu/Xhosa Impundulu storm-bird ethnographic records"
+summary = "Oral archives spanning cultural narrative-weaver archetypes (Anansi) and atmospheric storm-discharge raptor phenomena (Impundulu)."
+
+[[evidence]]
+id = "FOO-EV-000017"
+title = "Polynesian & Aboriginal Australian Hydrology and Rainbow Serpent Chronicles"
+source_kind = "historical_folklore"
+culture_or_region = "Oceania / Australia"
+citation = "Māori taniwha waterway lore and Aboriginal Australian Rainbow Serpent songlines and rock art (2000 BCE-present)"
+summary = "Ecological-memory records mapping river eddies, tidal bores, geothermal plumes, and equatorial monsoon-serpent dynamics."

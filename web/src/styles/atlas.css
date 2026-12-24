@@ -1311,3 +1311,157 @@ body {
     border-bottom: 1px solid var(--gold-hairline);
   }
 }
+
+/* M9 Bilingual Switch, Evidence Reverse Lookup & Citation Cards */
+.lang-switch {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--gold-hairline);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--surface-elevated);
+}
+
+.lang-btn {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: var(--sage);
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  padding: 0.36rem 0.56rem;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+  white-space: nowrap;
+}
+
+.lang-btn + .lang-btn {
+  border-left: 1px solid var(--gold-hairline);
+}
+
+.lang-btn:hover {
+  background: var(--surface-hover);
+  color: var(--ivory);
+}
+
+.lang-btn.active {
+  background: rgba(229, 181, 103, 0.2);
+  color: var(--gold);
+}
+
+.lang-btn:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
+}
+
+.search-badge-evidence {
+  color: var(--gold);
+  background: rgba(229, 181, 103, 0.14);
+}
+
+.stats-strip-compact {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.evidence-item-btn {
+  display: block;
+  width: 100%;
+  text-align: left;
+  appearance: none;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.evidence-item-btn:hover {
+  background: var(--surface-hover);
+  border-color: rgba(229, 181, 103, 0.55);
+}
+
+.evidence-item-btn:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 1px;
+}
+
+.evidence-click-hint {
+  display: inline-block;
+  margin-top: 0.3rem;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  color: var(--gold);
+  letter-spacing: 0.03em;
+}
+
+.evidence-count-pill {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  padding: 0.16rem 0.5rem;
+  border-radius: 999px;
+  color: var(--gold);
+  border: 1px solid rgba(229, 181, 103, 0.55);
+  background: rgba(229, 181, 103, 0.12);
+}
+
+.evidence-citation-group {
+  padding-top: 0.85rem;
+  padding-bottom: 0.85rem;
+}
+
+.evidence-citation-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.38rem;
+}
+
+.evidence-citation-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.14rem;
+  width: 100%;
+  padding: 0.45rem 0.58rem;
+  border-radius: var(--radius-sm);
+  background: rgba(10, 23, 19, 0.52);
+  border: 1px solid var(--gold-hairline);
+  color: var(--ivory);
+  text-align: left;
+}
+
+.evidence-citation-btn {
+  appearance: none;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.evidence-citation-btn:hover {
+  background: var(--surface-hover);
+  border-color: rgba(229, 181, 103, 0.55);
+}
+
+.evidence-citation-btn:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 1px;
+}
+
+.evidence-citation-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ivory);
+}
+
+.evidence-citation-id {
+  font-size: 0.66rem;
+  color: var(--sage-dim);
+}
+
+.evidence-quick-actions {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.35rem;
+  margin-top: 0.55rem;
+}
+
