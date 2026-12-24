@@ -4,6 +4,41 @@
   "description": "Top-level `GitOps` TOML/JSON document for the `FOO-Spec` corpus.",
   "type": "object",
   "properties": {
+    "agents": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/CausalAgent"
+      }
+    },
+    "appendices": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/AppendixRecord"
+      }
+    },
+    "clades": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/CladeNode"
+      }
+    },
+    "composites": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/CompositeEntity"
+      }
+    },
+    "conditions": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/ConditionOverlay"
+      }
+    },
     "edges": {
       "type": "array",
       "default": [],
@@ -18,6 +53,27 @@
         "$ref": "#/$defs/PlaneEnvironmentEntry"
       }
     },
+    "evidence": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/EvidenceRecord"
+      }
+    },
+    "guilds": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/EcologicalGuild"
+      }
+    },
+    "roots": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/OriginRoot"
+      }
+    },
     "schema_version": {
       "type": "string"
     },
@@ -27,6 +83,13 @@
       "items": {
         "$ref": "#/$defs/SubstrateEntry"
       }
+    },
+    "vernaculars": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/RawVernacularInput"
+      }
     }
   },
   "additionalProperties": false,
@@ -34,12 +97,462 @@
     "schema_version"
   ],
   "$defs": {
+    "AgentId": {
+      "description": "Newtype identifier for an external `CausalAgent` driving a `ConditionOverlay`.",
+      "type": "string"
+    },
+    "AppendixCategory": {
+      "description": "Non-life or non-evolving appendix classification (`AX-06`, `FOO-Spec` §3).",
+      "type": "string",
+      "enum": [
+        "ABIOTIC_PHENOMENON",
+        "FIELD_ECHO",
+        "STATIC_ARTIFACT_OR_AUTOMATON",
+        "AUTONOMOUS_SINGLETON_ARTIFACT"
+      ]
+    },
+    "AppendixId": {
+      "description": "Newtype identifier for an `AppendixRecord` (non-life, static artifact, or field echo).",
+      "type": "string"
+    },
+    "AppendixRecord": {
+      "description": "L2 appendix entry excluded from L1 phylogenetic descent (`INV-NO-ABIOTIC-IN-CLADE`).",
+      "type": "object",
+      "properties": {
+        "category": {
+          "$ref": "#/$defs/AppendixCategory"
+        },
+        "derived_from_clade_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CladeId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "environment": {
+          "$ref": "#/$defs/EnvironmentCode"
+        },
+        "epistemic": {
+          "$ref": "#/$defs/EpistemicProfile"
+        },
+        "id": {
+          "$ref": "#/$defs/AppendixId"
+        },
+        "life_criteria": {
+          "$ref": "#/$defs/LifeCriteriaVector"
+        },
+        "name": {
+          "type": "string"
+        },
+        "name_zh": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "substrate": {
+          "$ref": "#/$defs/SubstrateCode"
+        },
+        "summary": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "category",
+        "substrate",
+        "environment",
+        "life_criteria",
+        "summary",
+        "epistemic"
+      ]
+    },
+    "CausalAgent": {
+      "description": "External agent driving an `AGENT_INDUCED_STATE` condition overlay.",
+      "type": "object",
+      "properties": {
+        "epistemic": {
+          "$ref": "#/$defs/EpistemicProfile"
+        },
+        "id": {
+          "$ref": "#/$defs/AgentId"
+        },
+        "mechanism": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "name_zh": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "origin_clade_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CladeId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "substrate": {
+          "$ref": "#/$defs/SubstrateCode"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "substrate",
+        "mechanism",
+        "epistemic"
+      ]
+    },
     "CladeId": {
       "description": "Newtype identifier for a rankless *`PhyloCode`* `CladeNode`.",
       "type": "string"
     },
+    "CladeNode": {
+      "description": "A rankless *`PhyloCode`*-style nested clade node in L1.",
+      "type": "object",
+      "properties": {
+        "environment": {
+          "$ref": "#/$defs/EnvironmentCode"
+        },
+        "epistemic": {
+          "$ref": "#/$defs/EpistemicProfile"
+        },
+        "guild_ids": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/GuildId"
+          }
+        },
+        "id": {
+          "$ref": "#/$defs/CladeId"
+        },
+        "life_criteria": {
+          "$ref": "#/$defs/LifeCriteriaVector"
+        },
+        "name": {
+          "type": "string"
+        },
+        "name_zh": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "root_id": {
+          "$ref": "#/$defs/RootId"
+        },
+        "substrate": {
+          "$ref": "#/$defs/SubstrateCode"
+        },
+        "summary": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "root_id",
+        "name",
+        "substrate",
+        "environment",
+        "life_criteria",
+        "summary",
+        "epistemic"
+      ]
+    },
+    "ComponentRef": {
+      "description": "Typed reference to an entity participating in a `CompositeEntity`.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "component_id": {
+              "$ref": "#/$defs/CladeId"
+            },
+            "component_type": {
+              "type": "string",
+              "const": "Clade"
+            }
+          },
+          "required": [
+            "component_type",
+            "component_id"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "component_id": {
+              "$ref": "#/$defs/AppendixId"
+            },
+            "component_type": {
+              "type": "string",
+              "const": "Appendix"
+            }
+          },
+          "required": [
+            "component_type",
+            "component_id"
+          ]
+        }
+      ]
+    },
+    "ComponentStatus": {
+      "description": "Lifecycle status of a component within a `CompositeEntity`.",
+      "type": "string",
+      "enum": [
+        "ACTIVE",
+        "DORMANT",
+        "DEPRECATED"
+      ]
+    },
+    "CompositeComponent": {
+      "description": "Single constituent entry inside a `CompositeEntity`.",
+      "type": "object",
+      "properties": {
+        "entity": {
+          "$ref": "#/$defs/ComponentRef"
+        },
+        "role": {
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/ComponentStatus"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "entity",
+        "role",
+        "status"
+      ]
+    },
+    "CompositeEntity": {
+      "description": "Wire-level representation of `CompositeEntity` prior to invariant validation.",
+      "type": "object",
+      "properties": {
+        "components": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CompositeComponent"
+          },
+          "minItems": 2
+        },
+        "epistemic": {
+          "$ref": "#/$defs/EpistemicProfile"
+        },
+        "guild_ids": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/GuildId"
+          }
+        },
+        "id": {
+          "$ref": "#/$defs/CompositeId"
+        },
+        "kind": {
+          "$ref": "#/$defs/CompositeKind"
+        },
+        "name": {
+          "type": "string"
+        },
+        "name_zh": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "summary": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "kind",
+        "components",
+        "summary",
+        "epistemic"
+      ]
+    },
+    "CompositeId": {
+      "description": "Newtype identifier for an L2 `CompositeEntity`.",
+      "type": "string"
+    },
+    "CompositeKind": {
+      "description": "Multi-origin assembly category in L2 (`FOO-Spec` §3).",
+      "type": "string",
+      "enum": [
+        "SYMBIONT_HOLOBIONT",
+        "CHIMERA",
+        "EMBODIED_VESSEL"
+      ]
+    },
+    "ConditionId": {
+      "description": "Newtype identifier for an L2 `ConditionOverlay`.",
+      "type": "string"
+    },
+    "ConditionKind": {
+      "description": "Transformed or post-somatic overlay enforcing `INV-POST-SOMATIC-HOST`.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "causal_agent_id": {
+              "$ref": "#/$defs/AgentId"
+            },
+            "condition_type": {
+              "type": "string",
+              "const": "AGENT_INDUCED_STATE"
+            },
+            "eligible_host_clade_ids": {
+              "$ref": "#/$defs/NonEmpty_CladeId"
+            }
+          },
+          "required": [
+            "condition_type",
+            "causal_agent_id",
+            "eligible_host_clade_ids"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "condition_type": {
+              "type": "string",
+              "const": "POST_SOMATIC_MORPH"
+            },
+            "eligible_host_clade_ids": {
+              "$ref": "#/$defs/NonEmpty_CladeId"
+            }
+          },
+          "required": [
+            "condition_type",
+            "eligible_host_clade_ids"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "condition_type": {
+              "type": "string",
+              "const": "PHENOTYPIC_PLASTICITY"
+            },
+            "eligible_host_clade_ids": {
+              "$ref": "#/$defs/NonEmpty_CladeId"
+            },
+            "trigger": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "condition_type",
+            "eligible_host_clade_ids",
+            "trigger"
+          ]
+        }
+      ]
+    },
+    "ConditionOverlay": {
+      "description": "L2 state overlay stripped from host clade species nodes (`AX-05`).",
+      "type": "object",
+      "properties": {
+        "epistemic": {
+          "$ref": "#/$defs/EpistemicProfile"
+        },
+        "guild_ids": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/GuildId"
+          }
+        },
+        "id": {
+          "$ref": "#/$defs/ConditionId"
+        },
+        "kind": {
+          "$ref": "#/$defs/ConditionKind"
+        },
+        "name": {
+          "type": "string"
+        },
+        "name_zh": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "summary": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "kind",
+        "summary",
+        "epistemic"
+      ]
+    },
+    "EcologicalGuild": {
+      "description": "L3 cross-tree, non-phylogenetic ecological niche or functional tag (`AX-07`).",
+      "type": "object",
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "id": {
+          "$ref": "#/$defs/GuildId"
+        },
+        "label": {
+          "type": "string"
+        },
+        "label_zh": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "label",
+        "description"
+      ]
+    },
+    "EdgeId": {
+      "description": "Newtype identifier for a directed L1 `PhylogeneticEdge`.",
+      "type": "string"
+    },
     "EdgeSource": {
-      "description": "Typed source endpoint for a phylogenetic edge.",
+      "description": "Typed source endpoint for a phylogenetic edge (excludes `AppendixId` per `INV-NO-ABIOTIC-IN-CLADE`).",
       "oneOf": [
         {
           "type": "object",
@@ -72,6 +585,22 @@
             "source_type",
             "source_id"
           ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "source_id": {
+              "$ref": "#/$defs/CompositeId"
+            },
+            "source_type": {
+              "type": "string",
+              "const": "Composite"
+            }
+          },
+          "required": [
+            "source_type",
+            "source_id"
+          ]
         }
       ]
     },
@@ -84,6 +613,43 @@
         "HORIZONTAL_TRANSFER",
         "MEMETIC_BRANCH",
         "ENGINEERED_BY"
+      ]
+    },
+    "EntityRef": {
+      "description": "Reference to an entity capable of acting as a creator (`INV-ENGINEERED-CROSSREF`).",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "entity_id": {
+              "$ref": "#/$defs/CladeId"
+            },
+            "entity_type": {
+              "type": "string",
+              "const": "CladeNode"
+            }
+          },
+          "required": [
+            "entity_type",
+            "entity_id"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "entity_id": {
+              "$ref": "#/$defs/CompositeId"
+            },
+            "entity_type": {
+              "type": "string",
+              "const": "CompositeEntity"
+            }
+          },
+          "required": [
+            "entity_type",
+            "entity_id"
+          ]
+        }
       ]
     },
     "EnvironmentCode": {
@@ -219,9 +785,125 @@
         }
       ]
     },
+    "EraSpan": {
+      "description": "Structured historical era range for vernacular mapping drift (RFC 0001 §4).",
+      "type": "object",
+      "properties": {
+        "end_year": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "int32",
+          "default": null
+        },
+        "label": {
+          "type": "string"
+        },
+        "start_year": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "int32",
+          "default": null
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "label"
+      ]
+    },
     "EvidenceId": {
-      "description": "Newtype identifier for an L4 `Evidence` record.",
+      "description": "Newtype identifier for an L4 `EvidenceRecord`.",
       "type": "string"
+    },
+    "EvidenceRecord": {
+      "description": "L4 historical record, folklore text, or observational evidence source.",
+      "type": "object",
+      "properties": {
+        "citation": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "culture_or_region": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "id": {
+          "$ref": "#/$defs/EvidenceId"
+        },
+        "source_kind": {
+          "type": "string"
+        },
+        "summary": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "source_kind",
+        "summary"
+      ]
+    },
+    "GuildId": {
+      "description": "Newtype identifier for an L3 `EcologicalGuild` tag.",
+      "type": "string"
+    },
+    "LifeCriteriaVector": {
+      "description": "Operational four-axis life criteria vector (`FOO-Spec` §3).\nEach axis uses `Option<bool>` where `None` represents an unknown/unobserved axis.",
+      "type": "object",
+      "properties": {
+        "adaptive_response": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "boundary_maintenance": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "descent_with_modification": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "metabolism_or_info_flux": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      }
+    },
+    "NonEmpty_CladeId": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/CladeId"
+      },
+      "minItems": 1
+    },
+    "NonEmpty_VernacularMapping": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/VernacularMapping"
+      },
+      "minItems": 1
     },
     "NonEmpty_string": {
       "type": "array",
@@ -229,6 +911,115 @@
         "type": "string"
       },
       "minItems": 1
+    },
+    "OriginClass": {
+      "description": "Origin category for an `OriginRoot`, enforcing `creator_ref` on engineered origins.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "origin_class": {
+              "type": "string",
+              "const": "PRIMARY_ABIOGENESIS"
+            }
+          },
+          "required": [
+            "origin_class"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "creator_ref": {
+              "$ref": "#/$defs/EntityRef"
+            },
+            "origin_class": {
+              "type": "string",
+              "const": "SECONDARY_ENGINEERED_ORIGIN"
+            }
+          },
+          "required": [
+            "origin_class",
+            "creator_ref"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "origin_class": {
+              "type": "string",
+              "const": "MEMETIC_EMERGENCE"
+            }
+          },
+          "required": [
+            "origin_class"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "origin_class": {
+              "type": "string",
+              "const": "UNKNOWN_EXTERNAL"
+            }
+          },
+          "required": [
+            "origin_class"
+          ]
+        }
+      ]
+    },
+    "OriginRoot": {
+      "description": "An independent origin lineage root in L1 (e.g., `ROOT-Terra`, `ROOT-Synth-Logos`).",
+      "type": "object",
+      "properties": {
+        "epistemic": {
+          "$ref": "#/$defs/EpistemicProfile"
+        },
+        "host_ecology_refs": {
+          "description": "Optional host clades sustaining memetic or dependent ecologies (RFC 0001 §1).",
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/CladeId"
+          }
+        },
+        "id": {
+          "$ref": "#/$defs/RootId"
+        },
+        "name": {
+          "type": "string"
+        },
+        "name_zh": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "native_environment": {
+          "$ref": "#/$defs/EnvironmentCode"
+        },
+        "origin": {
+          "$ref": "#/$defs/OriginClass"
+        },
+        "primary_substrate": {
+          "$ref": "#/$defs/SubstrateCode"
+        },
+        "summary": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "origin",
+        "primary_substrate",
+        "native_environment",
+        "summary",
+        "epistemic"
+      ]
     },
     "PhylogeneticEdge": {
       "description": "Directed L1 edge enforcing `INV-NO-ABIOTIC-IN-CLADE` (`target_id: CladeId`).",
@@ -241,7 +1032,7 @@
           "$ref": "#/$defs/EpistemicProfile"
         },
         "id": {
-          "type": "string"
+          "$ref": "#/$defs/EdgeId"
         },
         "source": {
           "$ref": "#/$defs/EdgeSource"
@@ -254,9 +1045,11 @@
             "number",
             "null"
           ],
-          "format": "double"
+          "format": "double",
+          "default": null
         }
       },
+      "additionalProperties": false,
       "required": [
         "id",
         "source",
@@ -283,6 +1076,31 @@
         "code",
         "label_zh",
         "description"
+      ]
+    },
+    "RawVernacularInput": {
+      "description": "Input-only L4 vernacular record omitting computed grade fields (`INV-COMPUTED-GRADE-READONLY`).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/VernacularId"
+        },
+        "language_or_culture": {
+          "type": "string"
+        },
+        "mappings": {
+          "$ref": "#/$defs/NonEmpty_VernacularMapping"
+        },
+        "term": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "term",
+        "language_or_culture",
+        "mappings"
       ]
     },
     "RootId": {
@@ -318,6 +1136,115 @@
         "code",
         "label_zh",
         "description"
+      ]
+    },
+    "VernacularId": {
+      "description": "Newtype identifier for an L4 `VernacularTerm` mapping.",
+      "type": "string"
+    },
+    "VernacularMapping": {
+      "description": "Single time-scoped mapping from a cultural vernacular term to an L1/L2 target.",
+      "type": "object",
+      "properties": {
+        "confidence": {
+          "type": "number",
+          "format": "double"
+        },
+        "era_span": {
+          "$ref": "#/$defs/EraSpan"
+        },
+        "evidence_ids": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/EvidenceId"
+          }
+        },
+        "notes": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "default": null
+        },
+        "target": {
+          "$ref": "#/$defs/VernacularTargetRef"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "target",
+        "era_span",
+        "confidence"
+      ]
+    },
+    "VernacularTargetRef": {
+      "description": "Typed L1/L2 target referenced by a vernacular mapping.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "target_id": {
+              "$ref": "#/$defs/CladeId"
+            },
+            "target_type": {
+              "type": "string",
+              "const": "Clade"
+            }
+          },
+          "required": [
+            "target_type",
+            "target_id"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "target_id": {
+              "$ref": "#/$defs/CompositeId"
+            },
+            "target_type": {
+              "type": "string",
+              "const": "Composite"
+            }
+          },
+          "required": [
+            "target_type",
+            "target_id"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "target_id": {
+              "$ref": "#/$defs/ConditionId"
+            },
+            "target_type": {
+              "type": "string",
+              "const": "Condition"
+            }
+          },
+          "required": [
+            "target_type",
+            "target_id"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "target_id": {
+              "$ref": "#/$defs/AppendixId"
+            },
+            "target_type": {
+              "type": "string",
+              "const": "Appendix"
+            }
+          },
+          "required": [
+            "target_type",
+            "target_id"
+          ]
+        }
       ]
     }
   }

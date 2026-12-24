@@ -1,0 +1,111 @@
+schema_version = "0.1.0"
+
+[[vernaculars]]
+id = "FOO-VN-000001"
+term = "Dragon / 龍"
+language_or_culture = "Cross-cultural (East Asian / European)"
+
+[[vernaculars.mappings]]
+confidence = 0.65
+notes = "East Asian weather-coupled dragon hypothesis."
+evidence_ids = [
+  "FOO-EV-000002",
+]
+
+[vernaculars.mappings.target]
+target_type = "Clade"
+target_id = "FOO-CL-000005"
+
+[vernaculars.mappings.era_span]
+start_year = 500
+label = "5c-present"
+
+[[vernaculars.mappings]]
+confidence = 0.55
+notes = "Medieval European bestiary biological dragon hypothesis."
+evidence_ids = [
+  "FOO-EV-000003",
+]
+
+[vernaculars.mappings.target]
+target_type = "Clade"
+target_id = "FOO-CL-000004"
+
+[vernaculars.mappings.era_span]
+start_year = 1200
+end_year = 1600
+label = "12c-16c"
+
+[[vernaculars]]
+id = "FOO-VN-000002"
+term = "Human / 人類"
+language_or_culture = "Global"
+
+[[vernaculars.mappings]]
+confidence = 0.99
+notes = "Direct mapping to Homo sapiens clade."
+evidence_ids = [
+  "FOO-EV-000001",
+]
+
+[vernaculars.mappings.target]
+target_type = "Clade"
+target_id = "FOO-CL-000002"
+
+[vernaculars.mappings.era_span]
+start_year = 1758
+label = "modern"
+
+[[vernaculars]]
+id = "FOO-VN-000003"
+term = "Vampire / 吸血鬼"
+language_or_culture = "Eastern European / Global"
+
+[[vernaculars.mappings]]
+confidence = 0.8
+notes = "Classified as a ConditionOverlay, not a phylogenetic clade (AX-05)."
+evidence_ids = [
+  "FOO-EV-000004",
+]
+
+[vernaculars.mappings.target]
+target_type = "Condition"
+target_id = "FOO-CD-000001"
+
+[vernaculars.mappings.era_span]
+start_year = 1700
+label = "18c-present"
+
+[[vernaculars]]
+id = "FOO-VN-000004"
+term = "Ghost / 鬼魂"
+language_or_culture = "Cross-cultural"
+
+[[vernaculars.mappings]]
+confidence = 0.7
+notes = "Covers both non-adaptive field echoes and adaptive post-somatic mind migrations (AX-05, AX-06)."
+evidence_ids = [
+  "FOO-EV-000002",
+  "FOO-EV-000005",
+]
+
+[vernaculars.mappings.target]
+target_type = "Appendix"
+target_id = "FOO-AP-000001"
+
+[vernaculars.mappings.era_span]
+label = "traditional"
+
+[[vernaculars.mappings]]
+confidence = 0.5
+notes = "Adaptive post-somatic continuity interpretation."
+evidence_ids = [
+  "FOO-EV-000005",
+]
+
+[vernaculars.mappings.target]
+target_type = "Condition"
+target_id = "FOO-CD-000002"
+
+[vernaculars.mappings.era_span]
+label = "traditional-and-digital"

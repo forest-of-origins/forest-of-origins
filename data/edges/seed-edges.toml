@@ -1,0 +1,190 @@
+schema_version = "0.1.0"
+
+[[edges]]
+id = "FOO-ED-000001"
+target_id = "FOO-CL-000001"
+edge_type = "VERTICAL_DESCENT"
+weight = 1.0
+
+[edges.source]
+source_type = "Root"
+source_id = "FOO-RT-000001"
+
+[edges.epistemic]
+status = "RESOLVED"
+confidence = 0.99
+evidence_ids = [
+  "FOO-EV-000001",
+]
+
+[[edges]]
+id = "FOO-ED-000002"
+target_id = "FOO-CL-000002"
+edge_type = "VERTICAL_DESCENT"
+weight = 1.0
+
+[edges.source]
+source_type = "Clade"
+source_id = "FOO-CL-000001"
+
+[edges.epistemic]
+status = "RESOLVED"
+confidence = 0.99
+evidence_ids = [
+  "FOO-EV-000001",
+]
+
+[[edges]]
+id = "FOO-ED-000003"
+target_id = "FOO-CL-000003"
+edge_type = "VERTICAL_DESCENT"
+weight = 1.0
+
+[edges.source]
+source_type = "Clade"
+source_id = "FOO-CL-000001"
+
+[edges.epistemic]
+status = "RESOLVED"
+confidence = 0.99
+evidence_ids = [
+  "FOO-EV-000001",
+]
+
+[[edges]]
+id = "FOO-ED-000004"
+target_id = "FOO-CL-000004"
+edge_type = "VERTICAL_DESCENT"
+weight = 0.2
+
+[edges.source]
+source_type = "Clade"
+source_id = "FOO-CL-000001"
+
+[edges.epistemic]
+status = "HYPOTHETICAL"
+confidence = 0.15
+falsifiable_predictions = [
+  "Any verified European dragon specimen would nest within Amniota via shared cranial and limb homologies.",
+]
+evidence_ids = [
+  "FOO-EV-000003",
+]
+
+[[edges]]
+id = "FOO-ED-000005"
+target_id = "FOO-CL-000005"
+edge_type = "VERTICAL_DESCENT"
+weight = 1.0
+
+[edges.source]
+source_type = "Root"
+source_id = "FOO-RT-000002"
+
+[edges.epistemic]
+status = "HYPOTHETICAL"
+confidence = 0.25
+falsifiable_predictions = [
+  "If verified, East Asian meteorological dragons share no genetic ancestry with Amniota.",
+]
+evidence_ids = [
+  "FOO-EV-000002",
+]
+
+[[edges]]
+id = "FOO-ED-000006"
+target_id = "FOO-CL-000006"
+edge_type = "ENGINEERED_BY"
+weight = 1.0
+
+[edges.source]
+source_type = "Clade"
+source_id = "FOO-CL-000002"
+
+[edges.epistemic]
+status = "RESOLVED"
+confidence = 0.98
+evidence_ids = [
+  "FOO-EV-000005",
+]
+
+[[edges]]
+id = "FOO-ED-000007"
+target_id = "FOO-CL-000007"
+edge_type = "MEMETIC_BRANCH"
+weight = 0.9
+
+[edges.source]
+source_type = "Root"
+source_id = "FOO-RT-000004"
+
+[edges.epistemic]
+status = "HYPOTHETICAL"
+confidence = 0.45
+falsifiable_predictions = [
+  "Early tutelary motifs branch coherently within oral and textual cultural corpora.",
+]
+evidence_ids = [
+  "FOO-EV-000002",
+]
+
+[[edges]]
+id = "FOO-ED-000008"
+target_id = "FOO-CL-000008"
+edge_type = "VERTICAL_DESCENT"
+weight = 0.1
+
+[edges.source]
+source_type = "Root"
+source_id = "FOO-RT-000005"
+
+[edges.epistemic]
+status = "INCERTAE_SEDIS"
+confidence = 0.1
+sensory_bandwidth_gap = "Descent path remains unobserved beneath current measurement resolution."
+falsifiable_predictions = [
+  "Higher-bandwidth observation would confirm whether this anomaly descends from an independent origin root.",
+]
+evidence_ids = [
+  "FOO-EV-000006",
+]
+
+[[edges]]
+id = "FOO-ED-000009"
+target_id = "FOO-CL-000007"
+edge_type = "HORIZONTAL_TRANSFER"
+weight = 0.7
+
+[edges.source]
+source_type = "Clade"
+source_id = "FOO-CL-000002"
+
+[edges.epistemic]
+status = "HYPOTHETICAL"
+confidence = 0.5
+falsifiable_predictions = [
+  "Cross-cultural storytelling records show horizontal myth transfer independent of biological descent.",
+]
+evidence_ids = [
+  "FOO-EV-000002",
+]
+
+[[edges]]
+id = "FOO-ED-000010"
+target_id = "FOO-CL-000007"
+edge_type = "HORIZONTAL_TRANSFER"
+weight = 0.35
+
+[edges.source]
+source_type = "Clade"
+source_id = "FOO-CL-000006"
+
+[edges.epistemic]
+status = "HYPOTHETICAL"
+confidence = 0.35
+falsifiable_predictions = [
+  "Automated content generation introduces measurable drift in modern household archetype narratives.",
+]
+evidence_ids = [
+  "FOO-EV-000005",
+]

@@ -1,0 +1,49 @@
+schema_version = "0.1.0"
+
+[[evidence]]
+id = "FOO-EV-000001"
+title = "Modern Molecular Phylogenetics"
+source_kind = "scientific_consensus"
+culture_or_region = "Global"
+citation = "Standard mammalian and amniote phylogenetic consensus literature"
+summary = "DNA and comparative-anatomy evidence anchoring Earth carbon-based clades under ROOT-Terra."
+
+[[evidence]]
+id = "FOO-EV-000002"
+title = "Classic Chinese Dragon Rain-Seeking Records"
+source_kind = "historical_folklore"
+culture_or_region = "East Asia"
+citation = "Classical compendia and imperial rain-ritual chronicles (5c-19c)"
+summary = "Pre-scientific descriptions associating lung/dragon sightings with atmospheric vortices, lightning, and seasonal rainfall."
+
+[[evidence]]
+id = "FOO-EV-000003"
+title = "Medieval European Bestiaries"
+source_kind = "historical_folklore"
+culture_or_region = "Europe"
+citation = "12c-16c illuminated bestiaries and natural-history manuscripts"
+summary = "Descriptions depicting winged, reptilian dragons as terrestrial biological predators distinct from East Asian weather dragons."
+
+[[evidence]]
+id = "FOO-EV-000004"
+title = "Eastern European Vampiric Folklore"
+source_kind = "historical_folklore"
+culture_or_region = "Eastern Europe"
+citation = "18c-19c ethnographic accounts of post-mortem contagion beliefs"
+summary = "Field folklore describing vampirism as a transmissible state overlaying a human host rather than a separate origin lineage."
+
+[[evidence]]
+id = "FOO-EV-000005"
+title = "Autonomous Agent Engineering Literature"
+source_kind = "technical_record"
+culture_or_region = "Global"
+citation = "Modern AI systems, software synthesis, and cognitive substrate research"
+summary = "Documented engineering lineage supporting synthetic computational origins and mind-substrate migration hypotheses."
+
+[[evidence]]
+id = "FOO-EV-000006"
+title = "High-Dimensional Observational Anomaly Logs"
+source_kind = "speculative_benchmark"
+culture_or_region = "Global"
+citation = "FOO-Spec AX-08 benchmark template for eldritch/unresolved observations"
+summary = "Reference test record demonstrating mandatory INCERTAE_SEDIS categorization and falsifiable predictions."

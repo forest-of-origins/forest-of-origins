@@ -1,50 +1,49 @@
 # RFC 0001: Open Architectural Boundaries (`FOO-Spec` §9)
 
-- **Status**: Draft (Tracking)
+- **Status**: Accepted (Phase 1 Decisions)
 - **Authors**: Forest of Origins Maintainers
 - **Created**: 2026-12-24
+- **Updated**: 2026-12-24
 - **Axioms Affected**: `AX-02`, `AX-03`, `AX-04`, `AX-07`, `AX-08`
 - **Invariants Affected**: `INV-DAG-ACYCLIC`, `INV-BACKBONE-SAME-ROOT`, `INV-COMPUTED-GRADE-READONLY`
 
 ## Summary
 
-This RFC tracks the five open architectural boundary questions identified in Section 9 of [`docs/spec/FOO-Spec.md`](../spec/FOO-Spec.md). Each boundary should be resolved in its own follow-up RFC before Phase 2 (`foo-db` / `foo-server`) stabilizes the schema.
+This RFC records the Phase 1 architectural decisions resolving the five open boundary questions identified in Section 9 of [`docs/spec/FOO-Spec.md`](../spec/FOO-Spec.md). These decisions govern the M2 `foo-core`, `foo-graph`, `foo-cli`, `foo-wasm`, and `data/` implementations.
 
-## Open Boundaries
+## Phase 1 Decisions
 
-### 1. Memetic Emergence (`MEMETIC_EMERGENCE`) vs. Host Neural Networks
+### 1. Memetic Emergence (`MEMETIC_EMERGENCE`) vs. Host Neural Networks — **Accepted**
 
-- **Question**: Should `SUB:MEM.EMERGENT` lineages form independent `OriginRoot` trees, or must they always be modeled as a `CompositeEntity` anchored to host populations?
-- **Key trade-offs**: Independence keeps `L1` clean for self-propagating cultural replicators, while mandatory `CompositeEntity` modeling highlights metabolic/computational dependency on host brains.
-- **Target decision**: Split out into a dedicated RFC before populating Phase 1 memetic folklore entries.
+- **Decision**: Lineages on `SUB:MEM.EMERGENT` may form independent `OriginRoot` trees with `origin_class = "MEMETIC_EMERGENCE"` to preserve their independent evolutionary identity under `AX-04`.
+- **Host dependency modeling**: `OriginRoot` carries an optional `host_ecology_refs: Vec<CladeId>` list identifying host clades whose neural or cultural networks sustain the memetic ecology, without forcing every memetic lineage into a `CompositeEntity`.
+- **Cross-references**: Every ID in `host_ecology_refs` is verified by `foo-graph` to reference an existing `CladeNode`.
 
-### 2. Cross-Root Hybridization & HGT Weight Normalization
+### 2. Cross-Root Hybridization & HGT Weight Normalization — **Accepted (Dual-View Model)**
 
-- **Question**: When `HYBRID_ORIGIN` or `HORIZONTAL_TRANSFER` edges exist, how should MRCA and `computed_phylogenetic_grade` handle reticulate ancestor sets rather than ignoring non-backbone edges?
-- **Key trade-offs**: Pure backbone MRCA guarantees acyclic efficiency (`INV-DAG-ACYCLIC`); weighted network ancestry better reflects chimeric lineages and horizontal transfers.
-- **Target decision**: Define exact mathematical semantics and property tests in `foo-graph` during M2.
+- **Decision**: `foo-graph` enforces a strict **dual-view model**:
+  - **Backbone DAG View** (`VERTICAL_DESCENT`, `HYBRID_ORIGIN`, `MEMETIC_BRANCH`): Enforces acyclicity (`INV-DAG-ACYCLIC`) and same-root integrity for `VERTICAL_DESCENT` / `HYBRID_ORIGIN` (`INV-BACKBONE-SAME-ROOT`). Minimal common ancestor (DAG MRCA) sets and `computed_phylogenetic_grade` (`MONOPHYLETIC`, `PARAPHYLETIC`, `POLYPHYLETIC`, `NON_PHYLOGENETIC`) are computed strictly over this backbone view.
+  - **Reticulate Overlay View** (`HORIZONTAL_TRANSFER`, `ENGINEERED_BY`): Queried independently via `FooGraph::reticulate_edges()` to trace cross-root transfers and creator links without polluting backbone monophyly/polyphyly grades.
+- **Note**: Weighted network ancestry metrics may be added as a separate Phase 2 query without altering backbone grade invariants.
 
-### 3. `data/` Serialization Format: TOML vs. YAML vs. JSON5
+### 3. `data/` Serialization Format: TOML vs. YAML vs. JSON5 — **Accepted (TOML)**
 
-- **Question**: Between TOML, YAML, and JSON5, which format best balances readability for non-programmer folklore scholars with Rust `serde` strong-typing safety?
-- **Current baseline**: TOML (`data/**/*.toml`) paired with `taplo` + `schemas/foo-spec.schema.json` to avoid YAML implicit type-coercion pitfalls while staying human-friendly and diff-friendly.
-- **Target decision**: Re-evaluate after authoring the first 20–30 cross-cultural entries.
+- **Decision**: Confirmed **TOML** (`data/**/*.toml`) paired with `taplo` and the auto-generated `schemas/foo-spec.schema.json` for Phase 1.
+- **Rationale**: Avoids YAML implicit type-coercion hazards while preserving human readability, clean Git diffs, and real-time editor autocompletion/validation without introducing Python tooling.
 
-### 4. Temporal Slicing (`era_span`) & Semantic Drift Indexing
+### 4. Temporal Slicing (`era_span`) & Semantic Drift Indexing — **Accepted**
 
-- **Question**: How should `VernacularTerm` mapping shifts across centuries (e.g., 12c, 16c, 21c) be indexed with minimal redundancy in `foo-graph` and `foo-wasm`?
-- **Key trade-offs**: Flat versioned edges are simple to diff in Git; interval-indexed snapshots enable fast client-side era filtering inside `foo-wasm`.
-- **Target decision**: Design the `VernacularTerm` temporal schema before implementing L4 records in M2.
+- **Decision**: Every `VernacularMapping` carries a structured `EraSpan { start_year: Option<i32>, end_year: Option<i32>, label: String }`.
+- **Evaluation**: Mappings stay flat and non-redundant in TOML. `foo-graph` computes `computed_phylogenetic_grade` and `mrca_clade_ids` dynamically either across all spans (`at_year = None`) or filtered to a specific year (`at_year = Some(year)`), enabling client-side historical slicing in `foo-wasm`.
 
-### 5. Dual-Write Consistency Across `petgraph`, `CozoDB`, and `Oxigraph`
+### 5. Dual-Write Consistency Across `petgraph`, `CozoDB`, and `Oxigraph` — **Deferred to Phase 3**
 
-- **Question**: In Phase 3, how does `foo-cli` guarantee audit consistency across GitOps plain-text files, Datalog rule stores (`CozoDB`), and RDF triple projections (`Oxigraph`) via append-only `NomenclaturalEvent` logs?
-- **Current baseline**: Git remains the single source of truth; database and RDF stores are strictly derived read projections rebuilt deterministically by `foo-cli`.
-- **Target decision**: Specify projection checksums and append-only event schemas prior to Phase 3.
+- **Phase 1 contract**: Git (`data/**/*.toml`) remains the single source of truth; `foo-cli build-bundle` deterministically produces `ResolvedBundle` JSON projections.
+- **Phase 3 follow-up**: Append-only `NomenclaturalEvent` audit logs and projection checksums across `CozoDB` and `Oxigraph` will be specified in a dedicated Phase 3 RFC.
 
 ## Verification
 
-Resolving any item above requires:
-1. A dedicated follow-up RFC referencing this document.
-2. Corresponding Rust type and invariant updates in `foo-core` / `foo-graph`.
-3. Passing SSOT regeneration (`schemas/foo-spec.schema.json`, `web/src/generated/`) and `data/` validation checks.
+All accepted Phase 1 decisions are enforced and tested via:
+1. Domain types and `compile_fail` doctests in `crates/foo-core`.
+2. Referential integrity, all graph `INV-*` rules, DAG MRCA/grade resolution, and temporal-slicing unit tests in `crates/foo-graph`.
+3. Schema generation, `taplo check`, and deterministic `ResolvedBundle` assertions in `foo-cli` and CI Gates 1–5.
