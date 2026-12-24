@@ -20,7 +20,7 @@ export class ForestView {
       container,
       elements: buildForestElements(bundle),
       layout: { name: "preset", fit: true, padding: 38 },
-      minZoom: 0.35,
+      minZoom: 0.25,
       maxZoom: 2.2,
       wheelSensitivity: 0.25,
       style: [
@@ -44,6 +44,9 @@ export class ForestView {
             "text-halign": "center",
             "text-margin-y": -10,
             "text-wrap": "none",
+            "text-background-color": "#0e1f1a",
+            "text-background-opacity": 0.92,
+            "text-background-padding": "3px",
           },
         },
         {
@@ -173,6 +176,23 @@ export class ForestView {
           },
         },
         {
+          selector: "edge[edgeType = 'HYBRID_ORIGIN']",
+          style: {
+            width: 2.4,
+            "line-color": "#9be0b0",
+            "line-style": "solid",
+            "target-arrow-color": "#9be0b0",
+            "target-arrow-shape": "triangle",
+            label: "HYBRID",
+            color: "#9be0b0",
+            "font-family": "JetBrains Mono, monospace",
+            "font-size": 7.5,
+            "text-background-color": "#0e1f1a",
+            "text-background-opacity": 0.92,
+            "text-background-padding": "2px",
+          },
+        },
+        {
           selector: "edge[layer = 'reticulate']",
           style: {
             width: 2,
@@ -205,7 +225,7 @@ export class ForestView {
             "target-arrow-shape": "chevron",
             "arrow-scale": 0.7,
             "curve-style": "bezier",
-            opacity: 0.7,
+            opacity: 0.38,
           },
         },
         {
@@ -348,6 +368,52 @@ export class ForestView {
       target.nodes().addClass("selected-node");
       target.edges().addClass("selected-edge");
     }
+  }
+
+  public focusElement(id: string): void {
+    const el = this.cy.getElementById(id);
+    if (el.empty() || el.hasClass("hidden-layer")) {
+      return;
+    }
+    this.cy.stop();
+    if (el.data("kind") === "root") {
+      const group = el.union(el.descendants(":visible"));
+      this.cy.animate({
+        fit: { eles: group, padding: 64 },
+        duration: 240,
+      });
+      return;
+    }
+    const targetZoom = Math.min(1.25, Math.max(0.95, this.cy.zoom()));
+    this.cy.animate({
+      center: { eles: el },
+      zoom: targetZoom,
+      duration: 240,
+    });
+  }
+
+  public focusElements(ids: Iterable<string>): void {
+    const idList = [...new Set(ids)];
+    let eles = this.cy.collection();
+    for (const id of idList) {
+      const el = this.cy.getElementById(id);
+      if (!el.empty() && !el.hasClass("hidden-layer")) {
+        eles = eles.union(el);
+      }
+    }
+    if (eles.empty()) {
+      this.fit();
+      return;
+    }
+    if (eles.length === 1) {
+      this.focusElement(eles[0].id());
+      return;
+    }
+    this.cy.stop();
+    this.cy.animate({
+      fit: { eles, padding: 80 },
+      duration: 260,
+    });
   }
 
   public fit(): void {

@@ -4,6 +4,7 @@ import type { ResolvedBundle } from "../generated/ResolvedBundle";
 
 export interface InspectorCallbacks {
   onSelectEntity(id: string): void;
+  onFocusEntity(id: string): void;
   onShortcut(shortcut: string): void;
   onTraceLineage(cladeId: string): void;
   onToggleMrcaClade(cladeId: string): void;
@@ -271,6 +272,14 @@ function renderEmpty(bundle: ResolvedBundle): string {
           <span class="shortcut-title">R'lyeh-class · AX-08 未知異常</span>
           <span class="shortcut-desc">含 UNKNOWN 生命軸、觀測頻寬落差與強制可證偽預測</span>
         </button>
+        <button class="shortcut-btn" data-shortcut="fairy-paraphyletic" id="shortcut-fairy-paraphyletic">
+          <span class="shortcut-title">Fairy / Sídhe · PARAPHYLETIC 並系漂移</span>
+          <span class="shortcut-desc">1400 CE 並系 → 2026 CE 多系，展示菱形雜交 DAG</span>
+        </button>
+        <button class="shortcut-btn" data-shortcut="deity-ax08" id="shortcut-deity-ax08">
+          <span class="shortcut-title">Deity / 神明 · AX-08 跨層多系解碼</span>
+          <span class="shortcut-desc">1000 BCE 純物理現象 → 現代橫跨四類目標</span>
+        </button>
       </div>
       <div class="stats-strip">
         <div class="stat-cell"><strong>${bundle.roots.length}</strong><span>Roots</span></div>
@@ -364,6 +373,9 @@ export function renderInspector(
           <h2 class="dossier-title">${esc(root.name_zh ?? root.name)}</h2>
           <p class="dossier-subtitle">${esc(root.name)}</p>
           <p class="dossier-summary">${esc(root.summary)}</p>
+          <div class="dossier-actions">
+            <button class="btn btn-block dossier-locate-btn" id="btn-focus-entity" type="button">Locate on Graph (聚焦圖譜節點)</button>
+          </div>
         </div>
         <section class="rail-section">
           <dl class="kv-list">
@@ -387,6 +399,7 @@ export function renderInspector(
           <p class="dossier-subtitle">${esc(clade.name)}</p>
           <p class="dossier-summary">${esc(clade.summary)}</p>
           <div class="dossier-actions">
+            <button class="btn btn-block dossier-locate-btn" id="btn-focus-entity" type="button">Locate on Graph (聚焦圖譜節點)</button>
             <button class="btn btn-block" id="btn-trace-lineage" ${wasmReady ? "" : "disabled"}>
               Trace Backbone Lineage (Wasm)
             </button>
@@ -419,6 +432,9 @@ export function renderInspector(
           <h2 class="dossier-title">${esc(composite.name_zh ?? composite.name)}</h2>
           <p class="dossier-subtitle">${esc(composite.name)}</p>
           <p class="dossier-summary">${esc(composite.summary)}</p>
+          <div class="dossier-actions">
+            <button class="btn btn-block dossier-locate-btn" id="btn-focus-entity" type="button">Locate on Graph (聚焦圖譜節點)</button>
+          </div>
         </div>
         <section class="rail-section">
           <div class="section-heading">
@@ -461,6 +477,9 @@ export function renderInspector(
           <h2 class="dossier-title">${esc(condition.name_zh ?? condition.name)}</h2>
           <p class="dossier-subtitle">${esc(condition.name)}</p>
           <p class="dossier-summary">${esc(condition.summary)}</p>
+          <div class="dossier-actions">
+            <button class="btn btn-block dossier-locate-btn" id="btn-focus-entity" type="button">Locate on Graph (聚焦圖譜節點)</button>
+          </div>
         </div>
         <section class="rail-section">
           <dl class="kv-list">
@@ -487,6 +506,9 @@ export function renderInspector(
           <h2 class="dossier-title">${esc(appendix.name_zh ?? appendix.name)}</h2>
           <p class="dossier-subtitle">${esc(appendix.name)}</p>
           <p class="dossier-summary">${esc(appendix.summary)}</p>
+          <div class="dossier-actions">
+            <button class="btn btn-block dossier-locate-btn" id="btn-focus-entity" type="button">Locate on Graph (聚焦圖譜節點)</button>
+          </div>
         </div>
         <section class="rail-section">
           <dl class="kv-list">
@@ -516,6 +538,11 @@ export function renderInspector(
       }
     });
   });
+
+  const focusBtn = container.querySelector<HTMLButtonElement>("#btn-focus-entity");
+  if (focusBtn && selectedId) {
+    focusBtn.addEventListener("click", () => callbacks.onFocusEntity(selectedId));
+  }
 
   const traceBtn = container.querySelector<HTMLButtonElement>("#btn-trace-lineage");
   if (traceBtn && selectedId) {

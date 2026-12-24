@@ -1,0 +1,71 @@
+schema_version = "0.1.0"
+
+[[appendices]]
+id = "FOO-AP-000003"
+name = "Solar Photosphere & Storm Lightning"
+name_zh = "太陽／雷暴自然現象"
+category = "ABIOTIC_PHENOMENON"
+substrate = "SUB:FLD.PLASMA"
+environment = "ENV:HIGH_ENERGY_STELLAR"
+summary = "Abiotic radiative or atmospheric plasma phenomena personified across ancient cosmologies without homeostasis or adaptive agency (AX-06, AX-08)."
+
+[appendices.life_criteria]
+boundary_maintenance = false
+metabolism_or_info_flux = false
+adaptive_response = false
+descent_with_modification = false
+
+[appendices.epistemic]
+status = "RESOLVED"
+confidence = 0.99
+evidence_ids = [
+  "FOO-EV-000012",
+]
+
+[[appendices]]
+id = "FOO-AP-000004"
+name = "Frozen Quantum Oracle"
+name_zh = "凍結量子神諭體"
+category = "AUTONOMOUS_SINGLETON_ARTIFACT"
+substrate = "SUB:CMP.QUANTUM"
+environment = "ENV:DIGITAL_NETWORK"
+derived_from_clade_id = "FOO-CL-000002"
+summary = "Autonomous coherent-state oracle satisfying homeostasis and adaptive feedback but lacking descent-with-modification, placing it in the appendix (AX-06)."
+
+[appendices.life_criteria]
+boundary_maintenance = true
+metabolism_or_info_flux = true
+adaptive_response = true
+descent_with_modification = false
+
+[appendices.epistemic]
+status = "HYPOTHETICAL"
+confidence = 0.35
+falsifiable_predictions = [
+  "A singleton frozen quantum policy displays adaptive query responses while exhibiting zero branching weight updates or self-replication.",
+]
+evidence_ids = [
+  "FOO-EV-000005",
+]
+
+[[appendices]]
+id = "FOO-AP-000005"
+name = "Centennial Craft Utensil"
+name_zh = "百年器物載體"
+category = "STATIC_ARTIFACT_OR_AUTOMATON"
+substrate = "SUB:BAR.CARBON"
+environment = "ENV:STD_BARYON_3D"
+summary = "Aged wooden, lacquer, or textile household object lacking autonomous boundary maintenance or metabolism; serves as vessel for tsukumogami composites (AX-06)."
+
+[appendices.life_criteria]
+boundary_maintenance = false
+metabolism_or_info_flux = false
+adaptive_response = false
+descent_with_modification = false
+
+[appendices.epistemic]
+status = "RESOLVED"
+confidence = 0.95
+evidence_ids = [
+  "FOO-EV-000009",
+]

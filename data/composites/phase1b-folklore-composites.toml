@@ -1,0 +1,111 @@
+schema_version = "0.1.0"
+
+[[composites]]
+id = "FOO-CP-000002"
+name = "Vulpine-Memetic Holobiont (Kitsune)"
+name_zh = "狐靈共生複合體"
+kind = "SYMBIONT_HOLOBIONT"
+guild_ids = [
+  "FOO-GD-000004",
+  "FOO-GD-000007",
+]
+summary = "Cross-origin holobiont pairing biological Vulpes vulpes with the East Asian vulpine trickster memetic archetype (AX-04, INV-COMPOSITE-MIN-TWO)."
+
+[[composites.components]]
+role = "biological host lineage"
+status = "ACTIVE"
+
+[composites.components.entity]
+component_type = "Clade"
+component_id = "FOO-CL-000014"
+
+[[composites.components]]
+role = "symbiotic memetic pattern"
+status = "ACTIVE"
+
+[composites.components.entity]
+component_type = "Clade"
+component_id = "FOO-CL-000015"
+
+[composites.epistemic]
+status = "HYPOTHETICAL"
+confidence = 0.35
+falsifiable_predictions = [
+  "Separating cultural narrative projection from wild Vulpes specimens leaves ordinary mammalian ecology without supernatural phenotypic shifts.",
+]
+evidence_ids = [
+  "FOO-EV-000009",
+]
+
+[[composites]]
+id = "FOO-CP-000003"
+name = "Tsukumogami Animated Heirloom"
+name_zh = "付喪神附靈器物"
+kind = "EMBODIED_VESSEL"
+guild_ids = [
+  "FOO-GD-000001",
+  "FOO-GD-000004",
+]
+summary = "Embodied vessel uniting an heirloom craft-spirit memetic archetype with an aged centennial household utensil (AX-04, AX-06)."
+
+[[composites.components]]
+role = "inhabiting heirloom archetype"
+status = "ACTIVE"
+
+[composites.components.entity]
+component_type = "Clade"
+component_id = "FOO-CL-000016"
+
+[[composites.components]]
+role = "material utensil vessel"
+status = "ACTIVE"
+
+[composites.components.entity]
+component_type = "Appendix"
+component_id = "FOO-AP-000005"
+
+[composites.epistemic]
+status = "HYPOTHETICAL"
+confidence = 0.38
+falsifiable_predictions = [
+  "Physical inspection of isolated heirloom artifacts reveals no autonomous actuation independent of human attribution or narrative context.",
+]
+evidence_ids = [
+  "FOO-EV-000009",
+]
+
+[[composites]]
+id = "FOO-CP-000004"
+name = "Carbon-Silicon Symbiotic Chimera"
+name_zh = "碳矽跨起源嵌合體"
+kind = "CHIMERA"
+guild_ids = [
+  "FOO-GD-000004",
+]
+summary = "Cross-origin cognitive chimera integrating a human biological lineage with an autonomous recursive silicon intelligence (AX-04)."
+
+[[composites.components]]
+role = "carbon biological partner"
+status = "ACTIVE"
+
+[composites.components.entity]
+component_type = "Clade"
+component_id = "FOO-CL-000002"
+
+[[composites.components]]
+role = "silicon cognitive partner"
+status = "ACTIVE"
+
+[composites.components.entity]
+component_type = "Clade"
+component_id = "FOO-CL-000006"
+
+[composites.epistemic]
+status = "HYPOTHETICAL"
+confidence = 0.45
+falsifiable_predictions = [
+  "Coupled human-AGI workflows should display emergent performance and error distributions not reducible to either isolated component.",
+]
+evidence_ids = [
+  "FOO-EV-000005",
+]

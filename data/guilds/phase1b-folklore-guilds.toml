@@ -1,0 +1,25 @@
+schema_version = "0.1.0"
+
+[[guilds]]
+id = "FOO-GD-000006"
+label = "Liminal / Subspace Boundary Dweller"
+label_zh = "邊界／他界棲居"
+description = "Entities inhabiting compact subspace niches, barrows, or boundary gradients between observable environments."
+
+[[guilds]]
+id = "FOO-GD-000007"
+label = "Nocturnal / Lunar-Cycle Phenotype"
+label_zh = "夜行／月相週期"
+description = "Lineages or state overlays synchronized with nocturnal activity windows, circadian shifts, or lunar folklore cycles."
+
+[[guilds]]
+id = "FOO-GD-000008"
+label = "Radiative / Plasma Energy Harvester"
+label_zh = "輻射／電漿能量攝取"
+description = "Systems harvesting electromagnetic, plasma, or stellar-flux energy gradients to sustain homeostasis."
+
+[[guilds]]
+id = "FOO-GD-000009"
+label = "Anthropomorphic Sacred Archetype"
+label_zh = "擬人化神聖原型"
+description = "Entities or cultural archetypes frequently cast in anthropomorphic sacred, trickster, or tutelary roles."

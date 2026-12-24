@@ -1,0 +1,49 @@
+schema_version = "0.1.0"
+
+[[evidence]]
+id = "FOO-EV-000007"
+title = "Celtic & Nordic Otherworld Annals"
+source_kind = "historical_folklore"
+culture_or_region = "Celtic / Nordic"
+citation = "Medieval Irish sagas, Eddic verse, and barrow-mound folklore compilations (9c-19c)"
+summary = "Historical accounts describing Sídhe and Álfar occupying compact Otherworld mounds and threshold environments."
+
+[[evidence]]
+id = "FOO-EV-000008"
+title = "European Lycanthropy Chronicles & Ethnography"
+source_kind = "historical_folklore"
+culture_or_region = "Europe"
+citation = "Classical, medieval, and early modern ethnographic records of periodic transformation beliefs"
+summary = "Folklore framing werewolf motifs as reversible, trigger-bound state shifts on human hosts rather than separate biological clades."
+
+[[evidence]]
+id = "FOO-EV-000009"
+title = "East Asian Fox-Spirit & Tsukumogami Compendia"
+source_kind = "historical_folklore"
+culture_or_region = "East Asia"
+citation = "Chinese zhiguai tales and Japanese Muromachi-Edo emaki and folklore archives"
+summary = "Narratives spanning biological foxes, fox-memetic holobionts, possession phenomena (kitsune-tsuki), and animated heirloom utensils."
+
+[[evidence]]
+id = "FOO-EV-000010"
+title = "Ball Lightning & Magnetohydrodynamic Plasma Observations"
+source_kind = "scientific_observation"
+culture_or_region = "Global"
+citation = "Atmospheric electricity field observations, spectrographic ball-lightning reports, and plasma physics literature"
+summary = "Empirical reports and MHD models probing persistent self-confined plasma phenomena as natural bases for fire-elemental lore."
+
+[[evidence]]
+id = "FOO-EV-000011"
+title = "Non-Carbon Astrobiology & Exotic Solvent Studies"
+source_kind = "scientific_hypothesis"
+culture_or_region = "Global"
+citation = "Astrobiology reviews evaluating silicon, boron, and non-aqueous cryogenic solvent metabolisms"
+summary = "Theoretical frameworks constraining hypothetical non-carbon chemical life within the FOO-Spec L0 substrate registry."
+
+[[evidence]]
+id = "FOO-EV-000012"
+title = "Comparative Mythology of Solar & Storm Deities"
+source_kind = "comparative_folklore"
+culture_or_region = "Global"
+citation = "Cross-cultural ancient hymns, ritual inscriptions, and comparative mythology syntheses (2000 BCE-present)"
+summary = "Long-horizon texts showing how sacred vernaculars conflate abiotic celestial/storm phenomena with memetic and atmospheric archetypes."

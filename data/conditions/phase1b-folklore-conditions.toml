@@ -1,0 +1,71 @@
+schema_version = "0.1.0"
+
+[[agents]]
+id = "FOO-AG-000002"
+name = "Vulpine Memetic Possession Vector (hyp.)"
+name_zh = "狐憑模因媒介（假說）"
+substrate = "SUB:MEM.EMERGENT"
+origin_clade_id = "FOO-CL-000015"
+mechanism = "Culturally transmitted narrative and social-cue vector inducing temporary vulpine-spirit behavioral framing in human hosts."
+
+[agents.epistemic]
+status = "HYPOTHETICAL"
+confidence = 0.35
+falsifiable_predictions = [
+  "Epidemiological mapping of kitsune-tsuki reports should track social-network transmission pathways rather than biological pathogen spread.",
+]
+evidence_ids = [
+  "FOO-EV-000009",
+]
+
+[[conditions]]
+id = "FOO-CD-000003"
+name = "Lycanthropy (Lunar-Cycle Plasticity)"
+name_zh = "狼化變形態"
+guild_ids = [
+  "FOO-GD-000007",
+]
+summary = "Periodic phenotypic plasticity overlay separated from Homo sapiens and Canis lupus per AX-05; models werewolf folklore as a trigger-bound state."
+
+[conditions.kind]
+condition_type = "PHENOTYPIC_PLASTICITY"
+eligible_host_clade_ids = [
+  "FOO-CL-000002",
+]
+trigger = "Circadian / lunar-cycle neuroendocrine or folklore-encoded seasonal phase shift (AX-05)"
+
+[conditions.epistemic]
+status = "HYPOTHETICAL"
+confidence = 0.25
+falsifiable_predictions = [
+  "Documented lycanthropic episodes remain strictly tied to Homo sapiens host identity and reversible physiological or psychiatric triggers.",
+]
+evidence_ids = [
+  "FOO-EV-000008",
+]
+
+[[conditions]]
+id = "FOO-CD-000004"
+name = "Kitsune-tsuki (Fox-Spirit Possession)"
+name_zh = "狐憑き附身態"
+guild_ids = [
+  "FOO-GD-000004",
+]
+summary = "Agent-induced possession overlay driven by the vulpine memetic vector without creating a separate human-fox species node (AX-05)."
+
+[conditions.kind]
+condition_type = "AGENT_INDUCED_STATE"
+causal_agent_id = "FOO-AG-000002"
+eligible_host_clade_ids = [
+  "FOO-CL-000002",
+]
+
+[conditions.epistemic]
+status = "HYPOTHETICAL"
+confidence = 0.32
+falsifiable_predictions = [
+  "Affected individuals retain unchanged Homo sapiens ancestry and resolve symptoms when cultural reinforcement ceases.",
+]
+evidence_ids = [
+  "FOO-EV-000009",
+]
