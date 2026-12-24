@@ -100,18 +100,7 @@ fn merge_toml_dir(data_dir: &Path) -> Result<(FooDocument, usize), CliError> {
             });
         }
 
-        merged.substrates.extend(doc.substrates);
-        merged.environments.extend(doc.environments);
-        merged.roots.extend(doc.roots);
-        merged.clades.extend(doc.clades);
-        merged.edges.extend(doc.edges);
-        merged.composites.extend(doc.composites);
-        merged.agents.extend(doc.agents);
-        merged.conditions.extend(doc.conditions);
-        merged.appendices.extend(doc.appendices);
-        merged.guilds.extend(doc.guilds);
-        merged.evidence.extend(doc.evidence);
-        merged.vernaculars.extend(doc.vernaculars);
+        merged.extend_from(doc);
     }
 
     Ok((merged, files.len()))

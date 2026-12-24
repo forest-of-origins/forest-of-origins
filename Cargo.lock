@@ -175,6 +175,7 @@ dependencies = [
  "foo-core",
  "foo-graph",
  "serde_json",
+ "toml",
  "wasm-bindgen",
 ]
 

@@ -61,6 +61,22 @@ impl FooDocument {
             vernaculars: Vec::new(),
         }
     }
+
+    /// Appends all layer collections from `other` into `self`.
+    pub fn extend_from(&mut self, other: Self) {
+        self.substrates.extend(other.substrates);
+        self.environments.extend(other.environments);
+        self.roots.extend(other.roots);
+        self.clades.extend(other.clades);
+        self.edges.extend(other.edges);
+        self.composites.extend(other.composites);
+        self.agents.extend(other.agents);
+        self.conditions.extend(other.conditions);
+        self.appendices.extend(other.appendices);
+        self.guilds.extend(other.guilds);
+        self.evidence.extend(other.evidence);
+        self.vernaculars.extend(other.vernaculars);
+    }
 }
 
 /// Validated, read-only output bundle emitted by `foo-graph` and `foo-cli build-bundle`.

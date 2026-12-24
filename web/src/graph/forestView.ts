@@ -1,5 +1,6 @@
 import cytoscape, { type Core } from "cytoscape";
 import type { ResolvedBundle } from "../generated/ResolvedBundle";
+import { buildForestSvg, exportForestPng, exportForestSvg } from "./exportGraph";
 import { buildForestElements, L2_TRAY_ID } from "./layout";
 
 export interface SelectionEvent {
@@ -414,6 +415,25 @@ export class ForestView {
       fit: { eles, padding: 80 },
       duration: 260,
     });
+  }
+
+  public setBundle(bundle: ResolvedBundle): void {
+    this.cy.stop();
+    this.cy.elements().remove();
+    this.cy.add(buildForestElements(bundle));
+    this.fit();
+  }
+
+  public exportPng(filename?: string): Blob {
+    return exportForestPng(this.cy, filename);
+  }
+
+  public buildSvg(): string {
+    return buildForestSvg(this.cy);
+  }
+
+  public exportSvg(filename?: string): string {
+    return exportForestSvg(this.cy, filename);
   }
 
   public fit(): void {

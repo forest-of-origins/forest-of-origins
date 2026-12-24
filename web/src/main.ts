@@ -4,15 +4,30 @@ import type { ResolvedBundle } from "./generated/ResolvedBundle";
 import { ForestView } from "./graph/forestView";
 import { renderInspector } from "./ui/inspector";
 import {
+  buildPermalinkUrl,
+  copyTextToClipboard,
+  parsePermalinkState,
+  syncBrowserUrl,
+} from "./ui/permalink";
+import { mountPlayground } from "./ui/playground";
+import {
   buildSearchIndex,
   searchAtlasIndex,
   type SearchEntry,
 } from "./ui/search";
-import { loadWasmAtlas, type WasmAtlasHandle } from "./wasm";
+import {
+  createAtlasFromBundle,
+  loadWasmAtlas,
+  type WasmAtlasHandle,
+} from "./wasm";
 
 interface AtlasState {
+  canonicalBundle: ResolvedBundle;
+  canonicalAtlas: WasmAtlasHandle | null;
   bundle: ResolvedBundle;
   atlas: WasmAtlasHandle | null;
+  isSandboxPreview: boolean;
+  sandboxSummary: string;
   showReticulate: boolean;
   showL2: boolean;
   selectedId: string | null;
@@ -85,6 +100,13 @@ function mountShell(app: HTMLElement): void {
         <button class="btn active" id="toggle-reticulate" type="button">Reticulate Overlay</button>
         <button class="btn active" id="toggle-l2" type="button">L2 Layer</button>
         <button class="btn" id="btn-fit-forest" type="button">Fit Forest</button>
+        <span class="header-divider" aria-hidden="true"></span>
+        <button class="btn" id="btn-open-playground" type="button">Sandbox</button>
+        <button class="btn" id="btn-copy-link" type="button">Copy Link</button>
+        <div class="export-group" role="group" aria-label="Export graph">
+          <button class="btn export-btn" id="btn-export-png" type="button">PNG</button>
+          <button class="btn export-btn" id="btn-export-svg" type="button">SVG</button>
+        </div>
       </div>
     </header>
     <div class="workbench">
@@ -176,6 +198,16 @@ function mountShell(app: HTMLElement): void {
       </aside>
 
       <main class="stage">
+        <div class="sandbox-banner" id="sandbox-banner" hidden>
+          <div class="sandbox-banner-copy">
+            <span class="badge badge-hypothetical">SANDBOX PREVIEW</span>
+            <span id="sandbox-banner-text">Previewing local draft bundle</span>
+          </div>
+          <div class="sandbox-banner-actions">
+            <button class="btn btn-subtle" id="btn-banner-edit-sandbox" type="button">Open Sandbox</button>
+            <button class="btn" id="btn-reset-canonical" type="button">Reset to Canonical</button>
+          </div>
+        </div>
         <div id="forest-canvas" aria-label="Interactive phylogenetic forest graph"></div>
         <div class="stage-legend">
           <span class="legend-item"><span class="swatch swatch-root"></span>OriginRoot (L1)</span>
@@ -191,6 +223,7 @@ function mountShell(app: HTMLElement): void {
 
       <aside class="rail rail-right" id="specimen-inspector" aria-label="Specimen Inspector"></aside>
     </div>
+    <div id="playground-root"></div>
   `;
 }
 
@@ -214,6 +247,15 @@ function initAtlas(state: AtlasState): void {
   const btnReticulate = document.querySelector<HTMLButtonElement>("#toggle-reticulate");
   const btnL2 = document.querySelector<HTMLButtonElement>("#toggle-l2");
   const btnFit = document.querySelector<HTMLButtonElement>("#btn-fit-forest");
+  const btnOpenPlayground = document.querySelector<HTMLButtonElement>("#btn-open-playground");
+  const btnBannerEditSandbox = document.querySelector<HTMLButtonElement>("#btn-banner-edit-sandbox");
+  const btnResetCanonical = document.querySelector<HTMLButtonElement>("#btn-reset-canonical");
+  const sandboxBanner = document.querySelector<HTMLElement>("#sandbox-banner");
+  const sandboxBannerText = document.querySelector<HTMLElement>("#sandbox-banner-text");
+  const btnCopyLink = document.querySelector<HTMLButtonElement>("#btn-copy-link");
+  const btnExportPng = document.querySelector<HTMLButtonElement>("#btn-export-png");
+  const btnExportSvg = document.querySelector<HTMLButtonElement>("#btn-export-svg");
+  const playgroundRoot = document.querySelector<HTMLElement>("#playground-root");
 
   if (
     !canvasEl ||
@@ -234,7 +276,16 @@ function initAtlas(state: AtlasState): void {
     !btnClearMrca ||
     !btnReticulate ||
     !btnL2 ||
-    !btnFit
+    !btnFit ||
+    !btnOpenPlayground ||
+    !btnBannerEditSandbox ||
+    !btnResetCanonical ||
+    !sandboxBanner ||
+    !sandboxBannerText ||
+    !btnCopyLink ||
+    !btnExportPng ||
+    !btnExportSvg ||
+    !playgroundRoot
   ) {
     return;
   }
@@ -247,24 +298,30 @@ function initAtlas(state: AtlasState): void {
     wasmBadge.classList.add("fallback");
   }
 
-  const searchIndex = buildSearchIndex(state.bundle);
+  let searchIndex = buildSearchIndex(state.bundle);
   let activeSearchItems: SearchEntry[] = [];
   let activeSearchIdx = 0;
-
-  // Populate vernacular dropdown.
-  vernacularSelect.innerHTML = [
-    `<option value="">— None (Show Full Forest) —</option>`,
-    ...state.bundle.vernaculars.map(
-      (v) =>
-        `<option value="${esc(v.id)}">${esc(v.term)} [${esc(v.computed_phylogenetic_grade)}]</option>`,
-    ),
-  ].join("");
-
-  // Gather active substrates across roots, clades, and appendices.
   const activeSubstrates = new Set<string>();
-  state.bundle.roots.forEach((r) => activeSubstrates.add(r.primary_substrate));
-  state.bundle.clades.forEach((c) => activeSubstrates.add(c.substrate));
-  state.bundle.appendices.forEach((a) => activeSubstrates.add(a.substrate));
+
+  function refreshBundleRegistries(): void {
+    if (!vernacularSelect) {
+      return;
+    }
+    searchIndex = buildSearchIndex(state.bundle);
+    vernacularSelect.innerHTML = [
+      `<option value="">— None (Show Full Forest) —</option>`,
+      ...state.bundle.vernaculars.map(
+        (v) =>
+          `<option value="${esc(v.id)}">${esc(v.term)} [${esc(v.computed_phylogenetic_grade)}]</option>`,
+      ),
+    ].join("");
+    activeSubstrates.clear();
+    state.bundle.roots.forEach((r) => activeSubstrates.add(r.primary_substrate));
+    state.bundle.clades.forEach((c) => activeSubstrates.add(c.substrate));
+    state.bundle.appendices.forEach((a) => activeSubstrates.add(a.substrate));
+  }
+
+  refreshBundleRegistries();
 
   const view = new ForestView(canvasEl, state.bundle, (evt) => {
     if (evt.type === "node" && evt.id && evt.shiftKey) {
@@ -776,7 +833,97 @@ function initAtlas(state: AtlasState): void {
         },
       },
     );
+    if (sandboxBanner && sandboxBannerText) {
+      sandboxBanner.hidden = !state.isSandboxPreview;
+      if (state.isSandboxPreview) {
+        sandboxBannerText.textContent = state.sandboxSummary;
+      }
+    }
+
+    if (!state.isSandboxPreview) {
+      syncBrowserUrl(state);
+    }
   }
+
+  function applySandboxBundle(result: import("./wasm").DraftValidationOk): void {
+    const nextBundle = result.bundle;
+    const nextAtlas = createAtlasFromBundle(JSON.stringify(nextBundle));
+    if (nextAtlas) {
+      state.atlas = nextAtlas;
+    }
+    state.bundle = nextBundle;
+    state.isSandboxPreview = true;
+    const nonZero = Object.entries(result.draft_counts).filter(([, c]) => c > 0);
+    state.sandboxSummary =
+      nonZero.length > 0
+        ? `Draft applied (${result.format_used.toUpperCase()}): ${nonZero.map(([k, c]) => `${k} +${c}`).join(", ")}`
+        : `Draft preview active (${result.format_used.toUpperCase()})`;
+
+    state.tracedAncestors.clear();
+    state.mrcaSelection.clear();
+    state.substrateFilter = "";
+    state.guildFilter = "";
+    state.vernacularId = "";
+    state.eraMode = "all";
+    state.selectedId = null;
+    state.selectedKind = "empty";
+
+    const firstNodeId = result.draft_entity_ids.find((id) =>
+      nextBundle.roots.some((r) => r.id === id) ||
+      nextBundle.clades.some((c) => c.id === id) ||
+      nextBundle.composites.some((c) => c.id === id) ||
+      nextBundle.conditions.some((c) => c.id === id) ||
+      nextBundle.appendices.some((a) => a.id === id),
+    );
+    if (firstNodeId) {
+      if (isL2Entity(nextBundle, firstNodeId)) {
+        state.showL2 = true;
+      }
+      state.selectedId = firstNodeId;
+      state.selectedKind = "node";
+    }
+
+    refreshBundleRegistries();
+    view.setBundle(state.bundle);
+    renderSearchResults();
+    syncAll();
+    if (firstNodeId) {
+      view.focusElement(firstNodeId);
+    }
+  }
+
+  function resetToCanonicalBundle(): void {
+    state.bundle = state.canonicalBundle;
+    state.atlas = state.canonicalAtlas;
+    state.isSandboxPreview = false;
+    state.sandboxSummary = "";
+    state.tracedAncestors.clear();
+    state.mrcaSelection.clear();
+    state.substrateFilter = "";
+    state.guildFilter = "";
+    state.vernacularId = "";
+    state.eraMode = "all";
+    state.selectedId = null;
+    state.selectedKind = "empty";
+
+    refreshBundleRegistries();
+    view.setBundle(state.bundle);
+    renderSearchResults();
+    syncAll();
+    requestAnimationFrame(() => view.fit());
+  }
+
+  const playground = mountPlayground(playgroundRoot, {
+    onValidate(source, format, mergeWithBase) {
+      if (!state.canonicalAtlas) {
+        return null;
+      }
+      return state.canonicalAtlas.validateDraft(source, format, mergeWithBase);
+    },
+    onApplyBundle(result) {
+      applySandboxBundle(result);
+    },
+  });
 
   // Wire search input and keyboard shortcuts.
   searchInput.addEventListener("input", () => {
@@ -821,6 +968,9 @@ function initAtlas(state: AtlasState): void {
   });
 
   window.addEventListener("keydown", (evt) => {
+    if (playground.isOpen()) {
+      return;
+    }
     const target = evt.target as HTMLElement | null;
     const isTypingField =
       target !== null &&
@@ -894,8 +1044,58 @@ function initAtlas(state: AtlasState): void {
     view.fit();
   });
 
+  btnOpenPlayground.addEventListener("click", () => {
+    playground.open();
+  });
+
+  btnBannerEditSandbox.addEventListener("click", () => {
+    playground.open();
+  });
+
+  btnResetCanonical.addEventListener("click", () => {
+    resetToCanonicalBundle();
+  });
+
+  let copyTimer: number | null = null;
+  btnCopyLink.addEventListener("click", () => {
+    const shareUrl = buildPermalinkUrl(state, true);
+    void copyTextToClipboard(shareUrl).then((ok) => {
+      btnCopyLink.textContent = ok ? "Copied" : "Copy Failed";
+      btnCopyLink.classList.toggle("btn-copy-ok", ok);
+      if (copyTimer !== null) {
+        window.clearTimeout(copyTimer);
+      }
+      copyTimer = window.setTimeout(() => {
+        btnCopyLink.textContent = "Copy Link";
+        btnCopyLink.classList.remove("btn-copy-ok");
+        copyTimer = null;
+      }, 1800);
+    });
+  });
+
+  btnExportPng.addEventListener("click", () => {
+    view.exportPng("forest-of-origins-atlas.png");
+  });
+
+  btnExportSvg.addEventListener("click", () => {
+    view.exportSvg("forest-of-origins-atlas.svg");
+  });
+
   syncAll();
-  requestAnimationFrame(() => view.fit());
+  requestAnimationFrame(() => {
+    if (state.selectedId && state.selectedKind === "node") {
+      view.focusElement(state.selectedId);
+    } else if (state.vernacularId) {
+      const yearArg = state.eraMode === "year" ? state.year : null;
+      view.focusElements(getActiveVernacularTargetIds(state.vernacularId, yearArg));
+    } else if (state.substrateFilter || state.guildFilter) {
+      view.focusElements(getFilterMatchingIds());
+    } else if (state.mrcaSelection.size > 0) {
+      view.focusElements(state.mrcaSelection);
+    } else {
+      view.fit();
+    }
+  });
 }
 
 async function boot(): Promise<void> {
@@ -936,19 +1136,32 @@ async function boot(): Promise<void> {
     console.warn("foo-wasm initialization skipped or failed:", err);
   }
 
+  const initial = parsePermalinkState(window.location.search, bundle);
+  const selectedId = initial.selectedId ?? null;
+  const selectedKind = initial.selectedKind ?? "empty";
+  const showL2 =
+    initial.showL2 ?? true;
+
   initAtlas({
+    canonicalBundle: bundle,
+    canonicalAtlas: atlas,
     bundle,
     atlas,
-    showReticulate: true,
-    showL2: true,
-    selectedId: null,
-    selectedKind: "empty",
-    vernacularId: "",
-    eraMode: "all",
-    year: 600,
-    substrateFilter: "",
-    guildFilter: "",
-    mrcaSelection: new Set(),
+    isSandboxPreview: false,
+    sandboxSummary: "",
+    showReticulate: initial.showReticulate ?? true,
+    showL2:
+      selectedId && selectedKind === "node" && isL2Entity(bundle, selectedId)
+        ? true
+        : showL2,
+    selectedId,
+    selectedKind,
+    vernacularId: initial.vernacularId ?? "",
+    eraMode: initial.eraMode ?? "all",
+    year: initial.year ?? 600,
+    substrateFilter: initial.substrateFilter ?? "",
+    guildFilter: initial.guildFilter ?? "",
+    mrcaSelection: new Set(initial.mrcaSelection ?? []),
     tracedAncestors: new Set(),
   });
 }
