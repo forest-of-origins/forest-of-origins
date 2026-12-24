@@ -83,6 +83,37 @@ pub struct ResolvedBundle {
     pub vernaculars: Vec<ResolvedVernacular>,
 }
 
+impl ResolvedBundle {
+    /// Converts this resolved bundle back into a raw [`FooDocument`] so `foo-graph`
+    /// and `foo-wasm` can reconstruct the graph directly from `bundle.json`.
+    pub fn to_raw_document(&self) -> FooDocument {
+        FooDocument {
+            schema_version: self.schema_version.clone(),
+            substrates: self.substrates.clone(),
+            environments: self.environments.clone(),
+            roots: self.roots.clone(),
+            clades: self.clades.clone(),
+            edges: self.edges.clone(),
+            composites: self.composites.clone(),
+            agents: self.agents.clone(),
+            conditions: self.conditions.clone(),
+            appendices: self.appendices.clone(),
+            guilds: self.guilds.clone(),
+            evidence: self.evidence.clone(),
+            vernaculars: self
+                .vernaculars
+                .iter()
+                .map(|item| RawVernacularInput {
+                    id: item.id.clone(),
+                    term: item.term.clone(),
+                    language_or_culture: item.language_or_culture.clone(),
+                    mappings: item.mappings.clone(),
+                })
+                .collect(),
+        }
+    }
+}
+
 /// Generates the canonical JSON Schema for [`FooDocument`].
 pub fn document_json_schema() -> Schema {
     schema_for!(FooDocument)
