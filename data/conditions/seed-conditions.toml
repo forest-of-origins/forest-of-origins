@@ -1,0 +1,66 @@
+schema_version = "0.1.0"
+
+[[agents]]
+id = "FOO-AG-000001"
+name = "Vampiric Vector (hyp.)"
+name_zh = "吸血化外源媒介（假說）"
+substrate = "SUB:BAR.CARBON"
+mechanism = "Hypothetical infectious or metabolic vector altering host photosensitivity and feeding behavior."
+
+[agents.epistemic]
+status = "HYPOTHETICAL"
+confidence = 0.2
+falsifiable_predictions = [
+  "If biological, folklore vampirism correlates with a transmissible agent or documented hematological disorder rather than a novel species clade.",
+]
+evidence_ids = [
+  "FOO-EV-000004",
+]
+
+[[conditions]]
+id = "FOO-CD-000001"
+name = "Vampirism"
+name_zh = "吸血化狀態"
+guild_ids = [
+  "FOO-GD-000003",
+]
+summary = "State overlay separated from Homo sapiens per AX-05; never encoded as an independent species node."
+
+[conditions.kind]
+condition_type = "AGENT_INDUCED_STATE"
+causal_agent_id = "FOO-AG-000001"
+eligible_host_clade_ids = [
+  "FOO-CL-000002",
+]
+
+[conditions.epistemic]
+status = "HYPOTHETICAL"
+confidence = 0.2
+falsifiable_predictions = [
+  "Affected subjects retain Homo sapiens genomic lineage identity while exhibiting the overlay phenotype.",
+]
+evidence_ids = [
+  "FOO-EV-000004",
+]
+
+[[conditions]]
+id = "FOO-CD-000002"
+name = "Post-Somatic Mind Migration"
+name_zh = "死後載體遷移態（鬼魂／意識上傳）"
+summary = "Adaptive memory/personality continuity migrated to a field or synthetic hardware substrate (AX-05)."
+
+[conditions.kind]
+condition_type = "POST_SOMATIC_MORPH"
+eligible_host_clade_ids = [
+  "FOO-CL-000002",
+]
+
+[conditions.epistemic]
+status = "HYPOTHETICAL"
+confidence = 0.3
+falsifiable_predictions = [
+  "Verified post-somatic continuity must preserve measurable adaptive feedback rather than repeating fixed recordings.",
+]
+evidence_ids = [
+  "FOO-EV-000005",
+]

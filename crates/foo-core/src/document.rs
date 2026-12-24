@@ -3,7 +3,10 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::l0::{PlaneEnvironmentEntry, SubstrateEntry};
-use crate::phylo::PhylogeneticEdge;
+use crate::l1::{CladeNode, OriginRoot, PhylogeneticEdge};
+use crate::l2::{AppendixRecord, CausalAgent, CompositeEntity, ConditionOverlay};
+use crate::l3::EcologicalGuild;
+use crate::l4::{EvidenceRecord, RawVernacularInput, ResolvedVernacular};
 
 /// Current schema version emitted by `foo-core` and validated across `data/**/*.toml`.
 pub const SCHEMA_VERSION: &str = "0.1.0";
@@ -19,7 +22,25 @@ pub struct FooDocument {
     #[serde(default)]
     pub environments: Vec<PlaneEnvironmentEntry>,
     #[serde(default)]
+    pub roots: Vec<OriginRoot>,
+    #[serde(default)]
+    pub clades: Vec<CladeNode>,
+    #[serde(default)]
     pub edges: Vec<PhylogeneticEdge>,
+    #[serde(default)]
+    pub composites: Vec<CompositeEntity>,
+    #[serde(default)]
+    pub agents: Vec<CausalAgent>,
+    #[serde(default)]
+    pub conditions: Vec<ConditionOverlay>,
+    #[serde(default)]
+    pub appendices: Vec<AppendixRecord>,
+    #[serde(default)]
+    pub guilds: Vec<EcologicalGuild>,
+    #[serde(default)]
+    pub evidence: Vec<EvidenceRecord>,
+    #[serde(default)]
+    pub vernaculars: Vec<RawVernacularInput>,
 }
 
 impl FooDocument {
@@ -28,9 +49,38 @@ impl FooDocument {
             schema_version: SCHEMA_VERSION.to_owned(),
             substrates: Vec::new(),
             environments: Vec::new(),
+            roots: Vec::new(),
+            clades: Vec::new(),
             edges: Vec::new(),
+            composites: Vec::new(),
+            agents: Vec::new(),
+            conditions: Vec::new(),
+            appendices: Vec::new(),
+            guilds: Vec::new(),
+            evidence: Vec::new(),
+            vernaculars: Vec::new(),
         }
     }
+}
+
+/// Validated, read-only output bundle emitted by `foo-graph` and `foo-cli build-bundle`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, TS)]
+#[serde(deny_unknown_fields)]
+#[ts(export)]
+pub struct ResolvedBundle {
+    pub schema_version: String,
+    pub substrates: Vec<SubstrateEntry>,
+    pub environments: Vec<PlaneEnvironmentEntry>,
+    pub roots: Vec<OriginRoot>,
+    pub clades: Vec<CladeNode>,
+    pub edges: Vec<PhylogeneticEdge>,
+    pub composites: Vec<CompositeEntity>,
+    pub agents: Vec<CausalAgent>,
+    pub conditions: Vec<ConditionOverlay>,
+    pub appendices: Vec<AppendixRecord>,
+    pub guilds: Vec<EcologicalGuild>,
+    pub evidence: Vec<EvidenceRecord>,
+    pub vernaculars: Vec<ResolvedVernacular>,
 }
 
 /// Generates the canonical JSON Schema for [`FooDocument`].

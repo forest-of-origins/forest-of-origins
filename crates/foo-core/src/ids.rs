@@ -18,6 +18,22 @@ pub struct RootId(pub String);
 #[ts(export)]
 pub struct CladeId(pub String);
 
+/// Newtype identifier for a directed L1 `PhylogeneticEdge`.
+#[derive(
+    Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize, JsonSchema, TS,
+)]
+#[serde(transparent)]
+#[ts(export)]
+pub struct EdgeId(pub String);
+
+/// Newtype identifier for an L2 `CompositeEntity`.
+#[derive(
+    Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize, JsonSchema, TS,
+)]
+#[serde(transparent)]
+#[ts(export)]
+pub struct CompositeId(pub String);
+
 /// Newtype identifier for an external `CausalAgent` driving a `ConditionOverlay`.
 #[derive(
     Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize, JsonSchema, TS,
@@ -25,6 +41,14 @@ pub struct CladeId(pub String);
 #[serde(transparent)]
 #[ts(export)]
 pub struct AgentId(pub String);
+
+/// Newtype identifier for an L2 `ConditionOverlay`.
+#[derive(
+    Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize, JsonSchema, TS,
+)]
+#[serde(transparent)]
+#[ts(export)]
+pub struct ConditionId(pub String);
 
 /// Newtype identifier for an `AppendixRecord` (non-life, static artifact, or field echo).
 #[derive(
@@ -34,7 +58,7 @@ pub struct AgentId(pub String);
 #[ts(export)]
 pub struct AppendixId(pub String);
 
-/// Newtype identifier for an L4 `Evidence` record.
+/// Newtype identifier for an L4 `EvidenceRecord`.
 #[derive(
     Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize, JsonSchema, TS,
 )]

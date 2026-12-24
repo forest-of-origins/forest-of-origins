@@ -1,11 +1,10 @@
-use std::collections::BTreeSet;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
 use foo_core::{FooDocument, SCHEMA_VERSION, document_json_schema};
-use foo_graph::{FooGraph, GraphError};
+use foo_graph::{GraphError, validate_and_resolve};
 use thiserror::Error;
 use walkdir::WalkDir;
 
@@ -25,7 +24,7 @@ enum Command {
     },
     /// Validate all TOML corpus documents and graph invariants under a directory.
     Validate { data_dir: PathBuf },
-    /// Validate and merge all TOML corpus documents into a deterministic JSON bundle.
+    /// Validate and merge all TOML corpus documents into a deterministic `ResolvedBundle` JSON.
     BuildBundle {
         #[arg(long)]
         data: PathBuf,
@@ -58,10 +57,6 @@ enum CliError {
         found: String,
         expected: &'static str,
     },
-    #[error("duplicate L0 substrate code '{0}'")]
-    DuplicateSubstrate(String),
-    #[error("duplicate L0 environment code '{0}'")]
-    DuplicateEnvironment(String),
     #[error("graph validation failed: {0}")]
     Graph(#[from] GraphError),
 }
@@ -83,11 +78,9 @@ fn collect_toml_files(data_dir: &Path) -> Result<Vec<PathBuf>, CliError> {
     Ok(files)
 }
 
-fn load_and_validate(data_dir: &Path) -> Result<(FooDocument, usize), CliError> {
+fn merge_toml_dir(data_dir: &Path) -> Result<(FooDocument, usize), CliError> {
     let files = collect_toml_files(data_dir)?;
     let mut merged = FooDocument::empty();
-    let mut seen_substrates = BTreeSet::new();
-    let mut seen_environments = BTreeSet::new();
 
     for path in &files {
         let content = fs::read_to_string(path).map_err(|source| CliError::Io {
@@ -107,29 +100,19 @@ fn load_and_validate(data_dir: &Path) -> Result<(FooDocument, usize), CliError> 
             });
         }
 
-        for substrate in doc.substrates {
-            if !seen_substrates.insert(substrate.code.0.clone()) {
-                return Err(CliError::DuplicateSubstrate(substrate.code.0));
-            }
-            merged.substrates.push(substrate);
-        }
-
-        for env in doc.environments {
-            if !seen_environments.insert(env.code.0.clone()) {
-                return Err(CliError::DuplicateEnvironment(env.code.0));
-            }
-            merged.environments.push(env);
-        }
-
+        merged.substrates.extend(doc.substrates);
+        merged.environments.extend(doc.environments);
+        merged.roots.extend(doc.roots);
+        merged.clades.extend(doc.clades);
         merged.edges.extend(doc.edges);
+        merged.composites.extend(doc.composites);
+        merged.agents.extend(doc.agents);
+        merged.conditions.extend(doc.conditions);
+        merged.appendices.extend(doc.appendices);
+        merged.guilds.extend(doc.guilds);
+        merged.evidence.extend(doc.evidence);
+        merged.vernaculars.extend(doc.vernaculars);
     }
-
-    merged.substrates.sort_by(|a, b| a.code.cmp(&b.code));
-    merged.environments.sort_by(|a, b| a.code.cmp(&b.code));
-    merged.edges.sort_by(|a, b| a.id.cmp(&b.id));
-
-    let graph = FooGraph::from_edges(&merged.edges);
-    graph.check_backbone_acyclic()?;
 
     Ok((merged, files.len()))
 }
@@ -162,24 +145,42 @@ fn run(cli: Cli) -> Result<(), CliError> {
             println!("Exported JSON Schema to {}", out.display());
         }
         Command::Validate { data_dir } => {
-            let (doc, file_count) = load_and_validate(&data_dir)?;
+            let (merged, file_count) = merge_toml_dir(&data_dir)?;
+            let bundle = validate_and_resolve(&merged)?;
             println!(
-                "Validation passed: {file_count} TOML files, {} substrates, {} environments, {} edges",
-                doc.substrates.len(),
-                doc.environments.len(),
-                doc.edges.len(),
+                "Validation passed: {file_count} TOML files | L0: {} substrates, {} environments | L1: {} roots, {} clades, {} edges | L2: {} composites, {} agents, {} conditions, {} appendices | L3: {} guilds | L4: {} evidence, {} vernaculars",
+                bundle.substrates.len(),
+                bundle.environments.len(),
+                bundle.roots.len(),
+                bundle.clades.len(),
+                bundle.edges.len(),
+                bundle.composites.len(),
+                bundle.agents.len(),
+                bundle.conditions.len(),
+                bundle.appendices.len(),
+                bundle.guilds.len(),
+                bundle.evidence.len(),
+                bundle.vernaculars.len(),
             );
+            for v in &bundle.vernaculars {
+                println!(
+                    "  - {} ({}) => {:?}",
+                    v.id.0, v.term, v.computed_phylogenetic_grade
+                );
+            }
         }
         Command::BuildBundle { data, out } => {
-            let (doc, file_count) = load_and_validate(&data)?;
-            let json = serde_json::to_string_pretty(&doc)?;
+            let (merged, file_count) = merge_toml_dir(&data)?;
+            let bundle = validate_and_resolve(&merged)?;
+            let json = serde_json::to_string_pretty(&bundle)?;
             write_pretty_file(&out, &json)?;
             println!(
-                "Built bundle at {} ({file_count} TOML files, {} substrates, {} environments, {} edges)",
+                "Built ResolvedBundle at {} ({file_count} TOML files, {} roots, {} clades, {} edges, {} vernaculars)",
                 out.display(),
-                doc.substrates.len(),
-                doc.environments.len(),
-                doc.edges.len(),
+                bundle.roots.len(),
+                bundle.clades.len(),
+                bundle.edges.len(),
+                bundle.vernaculars.len(),
             );
         }
     }

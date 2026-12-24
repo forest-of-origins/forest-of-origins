@@ -1,0 +1,49 @@
+schema_version = "0.1.0"
+
+[[appendices]]
+id = "FOO-AP-000001"
+name = "Residual Field Echo"
+name_zh = "地縛殘響"
+category = "FIELD_ECHO"
+substrate = "SUB:MEM.EMERGENT"
+environment = "ENV:STD_BARYON_3D"
+derived_from_clade_id = "FOO-CL-000002"
+summary = "Non-adaptive localized playback lacking feedback or descent-with-modification (AX-06)."
+
+[appendices.life_criteria]
+boundary_maintenance = false
+metabolism_or_info_flux = false
+adaptive_response = false
+descent_with_modification = false
+
+[appendices.epistemic]
+status = "HYPOTHETICAL"
+confidence = 0.35
+falsifiable_predictions = [
+  "Repeatable local playback exhibits zero mutual information with novel external stimuli.",
+]
+evidence_ids = [
+  "FOO-EV-000002",
+]
+
+[[appendices]]
+id = "FOO-AP-000002"
+name = "Clay Automaton / Static Golem"
+name_zh = "靜態魔像／陶土自動體"
+category = "STATIC_ARTIFACT_OR_AUTOMATON"
+substrate = "SUB:BAR.EXOTIC"
+environment = "ENV:STD_BARYON_3D"
+summary = "Inanimate carved or ceramic vessel lacking homeostasis or autonomous evolution (AX-06)."
+
+[appendices.life_criteria]
+boundary_maintenance = false
+metabolism_or_info_flux = false
+adaptive_response = false
+descent_with_modification = false
+
+[appendices.epistemic]
+status = "RESOLVED"
+confidence = 0.9
+evidence_ids = [
+  "FOO-EV-000005",
+]

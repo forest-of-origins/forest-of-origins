@@ -1,0 +1,108 @@
+schema_version = "0.1.0"
+
+[[roots]]
+id = "FOO-RT-000001"
+name = "ROOT-Terra"
+name_zh = "地球碳基起源根"
+primary_substrate = "SUB:BAR.CARBON"
+native_environment = "ENV:STD_BARYON_3D"
+summary = "Primary abiogenesis lineage of Earth-type carbon-water life."
+
+[roots.origin]
+origin_class = "PRIMARY_ABIOGENESIS"
+
+[roots.epistemic]
+status = "RESOLVED"
+confidence = 0.99
+evidence_ids = [
+  "FOO-EV-000001",
+]
+
+[[roots]]
+id = "FOO-RT-000002"
+name = "ROOT-Atmos-EastAsia"
+name_zh = "大氣氣象耗散起源根"
+primary_substrate = "SUB:FLD.METEO"
+native_environment = "ENV:STD_BARYON_3D"
+summary = "Hypothetical atmospheric dissipative lineage reinterpreting classical East Asian weather-coupled dragons."
+
+[roots.origin]
+origin_class = "PRIMARY_ABIOGENESIS"
+
+[roots.epistemic]
+status = "HYPOTHETICAL"
+confidence = 0.25
+falsifiable_predictions = [
+  "Persistent self-maintaining ionized vortex structures should exhibit repeatable magnetohydrodynamic signatures prior to storm genesis.",
+]
+evidence_ids = [
+  "FOO-EV-000002",
+]
+
+[[roots]]
+id = "FOO-RT-000003"
+name = "ROOT-Synth-Logos"
+name_zh = "合成計算起源根"
+primary_substrate = "SUB:CMP.SILICON"
+native_environment = "ENV:DIGITAL_NETWORK"
+summary = "Secondary engineered origin root for autonomous, self-modifying silicon intelligence lineages."
+
+[roots.origin]
+origin_class = "SECONDARY_ENGINEERED_ORIGIN"
+
+[roots.origin.creator_ref]
+entity_type = "CladeNode"
+entity_id = "FOO-CL-000002"
+
+[roots.epistemic]
+status = "PARTIALLY_MAPPED"
+confidence = 0.85
+evidence_ids = [
+  "FOO-EV-000005",
+]
+
+[[roots]]
+id = "FOO-RT-000004"
+name = "ROOT-Meme-Lares"
+name_zh = "家宅模因湧現根"
+primary_substrate = "SUB:MEM.EMERGENT"
+native_environment = "ENV:STD_BARYON_3D"
+host_ecology_refs = [
+  "FOO-CL-000002",
+]
+summary = "Independent memetic emergence root sustained by human cultural and neural host ecologies (RFC 0001 §1)."
+
+[roots.origin]
+origin_class = "MEMETIC_EMERGENCE"
+
+[roots.epistemic]
+status = "HYPOTHETICAL"
+confidence = 0.45
+falsifiable_predictions = [
+  "Household guardian archetypes should show quantifiable phylogenetic branching across human migration corridors.",
+]
+evidence_ids = [
+  "FOO-EV-000002",
+]
+
+[[roots]]
+id = "FOO-RT-000005"
+name = "ROOT-Ext-Unresolved"
+name_zh = "未解析外源起源根"
+primary_substrate = "SUB:UNKNOWN"
+native_environment = "ENV:HIGHER_DIM_MANIFOLD"
+summary = "Placeholder root for observations exceeding current sensory bandwidth per AX-08."
+
+[roots.origin]
+origin_class = "UNKNOWN_EXTERNAL"
+
+[roots.epistemic]
+status = "INCERTAE_SEDIS"
+confidence = 0.1
+sensory_bandwidth_gap = "Instruments cannot currently resolve coupling beyond standard 3D baryonic spectra."
+falsifiable_predictions = [
+  "Future gravitational-interferometry or high-band field arrays will detect reproducible boundary anomalies before any biological claim is elevated.",
+]
+evidence_ids = [
+  "FOO-EV-000006",
+]

@@ -1,0 +1,31 @@
+schema_version = "0.1.0"
+
+[[guilds]]
+id = "FOO-GD-000001"
+label = "Domestic Commensal"
+label_zh = "家宅共棲"
+description = "Entities that co-inhabit human dwellings or household ecosystems across independent origins."
+
+[[guilds]]
+id = "FOO-GD-000002"
+label = "Meteorological Coupling"
+label_zh = "氣象耦合"
+description = "Systems dynamically coupled to planetary atmospheric circulation, storms, or electromagnetic layers."
+
+[[guilds]]
+id = "FOO-GD-000003"
+label = "Hematophagous Parasitism"
+label_zh = "吸血寄生"
+description = "Lineages or conditioned hosts extracting metabolic resources through blood-feeding."
+
+[[guilds]]
+id = "FOO-GD-000004"
+label = "Information Parasitism / Cultural Replicator"
+label_zh = "資訊寄生／文化複製"
+description = "Patterns persisting and propagating through host neural memory, symbols, or digital networks."
+
+[[guilds]]
+id = "FOO-GD-000005"
+label = "High-Dimensional / Unresolved Anomaly"
+label_zh = "高維／未解析異常"
+description = "Observations exceeding current sensory bandwidth or lacking confirmed substrate coupling."

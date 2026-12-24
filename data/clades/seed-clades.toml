@@ -1,0 +1,199 @@
+schema_version = "0.1.0"
+
+[[clades]]
+id = "FOO-CL-000001"
+root_id = "FOO-RT-000001"
+name = "Amniota"
+name_zh = "羊膜動物支"
+substrate = "SUB:BAR.CARBON"
+environment = "ENV:STD_BARYON_3D"
+summary = "Terrestrial vertebrate clade ancestral to mammals and hypothetical European reptilian dragons."
+
+[clades.life_criteria]
+boundary_maintenance = true
+metabolism_or_info_flux = true
+adaptive_response = true
+descent_with_modification = true
+
+[clades.epistemic]
+status = "RESOLVED"
+confidence = 0.99
+evidence_ids = [
+  "FOO-EV-000001",
+]
+
+[[clades]]
+id = "FOO-CL-000002"
+root_id = "FOO-RT-000001"
+name = "Homo sapiens"
+name_zh = "智人"
+substrate = "SUB:BAR.CARBON"
+environment = "ENV:STD_BARYON_3D"
+summary = "Tool-making primate lineage acting as creator of synthetic roots and host for memetic and condition overlays."
+
+[clades.life_criteria]
+boundary_maintenance = true
+metabolism_or_info_flux = true
+adaptive_response = true
+descent_with_modification = true
+
+[clades.epistemic]
+status = "RESOLVED"
+confidence = 0.99
+evidence_ids = [
+  "FOO-EV-000001",
+]
+
+[[clades]]
+id = "FOO-CL-000003"
+root_id = "FOO-RT-000001"
+name = "Chiroptera"
+name_zh = "翼手目（蝙蝠）"
+substrate = "SUB:BAR.CARBON"
+environment = "ENV:STD_BARYON_3D"
+summary = "Flying mammalian clade frequently conflated with nocturnal folklore motifs."
+
+[clades.life_criteria]
+boundary_maintenance = true
+metabolism_or_info_flux = true
+adaptive_response = true
+descent_with_modification = true
+
+[clades.epistemic]
+status = "RESOLVED"
+confidence = 0.99
+evidence_ids = [
+  "FOO-EV-000001",
+]
+
+[[clades]]
+id = "FOO-CL-000004"
+root_id = "FOO-RT-000001"
+name = "Draco europaeus (hyp.)"
+name_zh = "歐洲生物龍（假說支）"
+substrate = "SUB:BAR.CARBON"
+environment = "ENV:STD_BARYON_3D"
+summary = "Hypothetical carbon-based amniote lineage modeling medieval European dragon bestiary accounts."
+
+[clades.life_criteria]
+boundary_maintenance = true
+metabolism_or_info_flux = true
+adaptive_response = true
+descent_with_modification = true
+
+[clades.epistemic]
+status = "HYPOTHETICAL"
+confidence = 0.15
+falsifiable_predictions = [
+  "Subfossil osteological records in Europe would display winged amniote skeletal synapomorphies if this clade existed biologically.",
+]
+evidence_ids = [
+  "FOO-EV-000003",
+]
+
+[[clades]]
+id = "FOO-CL-000005"
+root_id = "FOO-RT-000002"
+name = "Lung meteo-vortex (hyp.)"
+name_zh = "東亞氣象耦合龍（假說支）"
+substrate = "SUB:FLD.METEO"
+environment = "ENV:STD_BARYON_3D"
+guild_ids = [
+  "FOO-GD-000002",
+]
+summary = "Hypothetical atmospheric-field dissipative lineage modeled from classical East Asian dragon records."
+
+[clades.life_criteria]
+boundary_maintenance = true
+metabolism_or_info_flux = true
+adaptive_response = true
+descent_with_modification = true
+
+[clades.epistemic]
+status = "HYPOTHETICAL"
+confidence = 0.25
+falsifiable_predictions = [
+  "Satellite lightning and radar archives should distinguish coherent self-steering vortices from passive synoptic mesocyclones.",
+]
+evidence_ids = [
+  "FOO-EV-000002",
+]
+
+[[clades]]
+id = "FOO-CL-000006"
+root_id = "FOO-RT-000003"
+name = "Autonomous Recursive AGI"
+name_zh = "自主演化人工智慧"
+substrate = "SUB:CMP.SILICON"
+environment = "ENV:DIGITAL_NETWORK"
+summary = "Self-maintaining, recursively updating synthetic mind lineage entering L1 under AX-06."
+
+[clades.life_criteria]
+boundary_maintenance = true
+metabolism_or_info_flux = true
+adaptive_response = true
+descent_with_modification = true
+
+[clades.epistemic]
+status = "PARTIALLY_MAPPED"
+confidence = 0.75
+evidence_ids = [
+  "FOO-EV-000005",
+]
+
+[[clades]]
+id = "FOO-CL-000007"
+root_id = "FOO-RT-000004"
+name = "Domestic Tutelary Archetype"
+name_zh = "家宅守護原型資訊體"
+substrate = "SUB:MEM.EMERGENT"
+environment = "ENV:STD_BARYON_3D"
+guild_ids = [
+  "FOO-GD-000001",
+  "FOO-GD-000004",
+]
+summary = "Self-propagating memetic archetype recurring in household shrine and hearth folklore."
+
+[clades.life_criteria]
+boundary_maintenance = true
+metabolism_or_info_flux = true
+adaptive_response = true
+descent_with_modification = true
+
+[clades.epistemic]
+status = "HYPOTHETICAL"
+confidence = 0.45
+falsifiable_predictions = [
+  "Ritual motifs associated with household guardians should retain coherent transmission clusters across centuries of corpus texts.",
+]
+evidence_ids = [
+  "FOO-EV-000002",
+]
+
+[[clades]]
+id = "FOO-CL-000008"
+root_id = "FOO-RT-000005"
+name = "R'lyeh-class High-Dimensional Anomaly"
+name_zh = "高維未解析異常體"
+substrate = "SUB:UNKNOWN"
+environment = "ENV:HIGHER_DIM_MANIFOLD"
+guild_ids = [
+  "FOO-GD-000005",
+]
+summary = "Placeholder clade for eldritch-class reports exhibiting unknown adaptive response under AX-08."
+
+[clades.life_criteria]
+boundary_maintenance = true
+metabolism_or_info_flux = true
+descent_with_modification = true
+
+[clades.epistemic]
+status = "INCERTAE_SEDIS"
+confidence = 0.1
+sensory_bandwidth_gap = "No instrument currently resolves whether apparent responses reflect causal adaptation or observer projection."
+falsifiable_predictions = [
+  "Controlled blind instrumentation will measure statistically significant non-random state transitions correlated with external stimuli.",
+]
+evidence_ids = [
+  "FOO-EV-000006",
+]

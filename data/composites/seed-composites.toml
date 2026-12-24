@@ -1,0 +1,37 @@
+schema_version = "0.1.0"
+
+[[composites]]
+id = "FOO-CP-000001"
+name = "Embodied Household Guardian Vessel"
+name_zh = "棲宿守護載體"
+kind = "EMBODIED_VESSEL"
+guild_ids = [
+  "FOO-GD-000001",
+]
+summary = "Composite assembly pairing a domestic tutelary memetic archetype with a static physical shrine/automaton vessel (INV-COMPOSITE-MIN-TWO)."
+
+[[composites.components]]
+role = "inhabiting archetype"
+status = "ACTIVE"
+
+[composites.components.entity]
+component_type = "Clade"
+component_id = "FOO-CL-000007"
+
+[[composites.components]]
+role = "physical vessel"
+status = "ACTIVE"
+
+[composites.components.entity]
+component_type = "Appendix"
+component_id = "FOO-AP-000002"
+
+[composites.epistemic]
+status = "HYPOTHETICAL"
+confidence = 0.4
+falsifiable_predictions = [
+  "Removing the cultural archetype leaves an inert physical artifact with no autonomous behavior.",
+]
+evidence_ids = [
+  "FOO-EV-000002",
+]
