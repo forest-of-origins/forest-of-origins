@@ -1,0 +1,15 @@
+.git/
+.github/
+.agents/
+.cargo/
+target/
+dist/
+web/
+docs/
+schemas/
+rust-toolchain.toml
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+.DS_Store
+.env*
