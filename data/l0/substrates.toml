@@ -1,0 +1,81 @@
+schema_version = "0.1.0"
+
+[[substrates]]
+code = "SUB:BAR.CARBON"
+label_zh = "重子碳基化學"
+description = "碳鏈高分子＋水溶劑（地球型標準生命）"
+examples = [
+  "人類",
+  "動植物",
+  "碳基異星種",
+]
+
+[[substrates]]
+code = "SUB:BAR.EXOTIC"
+label_zh = "重子非碳基化學"
+description = "矽基、硼基或非水溶劑（如液態甲烷／氨）"
+examples = [
+  "假說外星化學生命",
+  "部分重岩態生物",
+]
+
+[[substrates]]
+code = "SUB:CMP.SILICON"
+label_zh = "合成計算基底（矽基）"
+description = "半導體邏輯閘、分散式電子記憶與神經權重"
+examples = [
+  "自主 AGI",
+  "自我複製數位有機體",
+]
+
+[[substrates]]
+code = "SUB:CMP.QUANTUM"
+label_zh = "合成計算基底（量子／光學）"
+description = "相干態／光子運算拓撲作為主要資訊承載體"
+examples = [
+  "未來型人工智慧",
+  "高文明資訊體",
+]
+
+[[substrates]]
+code = "SUB:FLD.PLASMA"
+label_zh = "高能場／電漿耗散"
+description = "電漿體、強磁通管或重力梯度維持的穩態結構"
+examples = [
+  "球狀閃電類生命",
+  "恆星場「元素體」",
+]
+
+[[substrates]]
+code = "SUB:FLD.METEO"
+label_zh = "大氣／地球物理耦合場"
+description = "依托行星大氣流場、電磁層的廣域耗散結構"
+examples = [
+  "東亞氣象耦合龍種自然主義假說",
+]
+
+[[substrates]]
+code = "SUB:NBY.HDP"
+label_zh = "非重子／高維拓撲"
+description = "運作於暗物質扇區或額外空間維度的穩定場結"
+examples = [
+  "他位面自生精靈",
+  "高維觀測異常體",
+]
+
+[[substrates]]
+code = "SUB:MEM.EMERGENT"
+label_zh = "分散式模因／集體湧現"
+description = "寄生或湧現於宿主神經網絡與文化交互記憶之上"
+examples = [
+  "觀念凝聚型靈體",
+  "家宅原型資訊體",
+]
+
+[[substrates]]
+code = "SUB:UNKNOWN"
+label_zh = "基底未解析"
+description = "觀測工具頻寬不足，暫無法確認承載介質"
+examples = [
+  "洛夫克拉夫特式未知觀察條目",
+]

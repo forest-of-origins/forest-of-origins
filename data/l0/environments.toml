@@ -1,0 +1,26 @@
+schema_version = "0.1.0"
+
+[[environments]]
+code = "ENV:STD_BARYON_3D"
+label_zh = "常規三維重子宇宙"
+description = "常規三維重子宇宙，地球所在環境"
+
+[[environments]]
+code = "ENV:SUBSPACE_COMPACT"
+label_zh = "緊緻／影層區域"
+description = "緊緻／影層區域——可重譯歐洲民俗中的「妖精丘／他界」"
+
+[[environments]]
+code = "ENV:HIGH_ENERGY_STELLAR"
+label_zh = "高能電漿／強輻射環境"
+description = "高能電漿／強輻射環境"
+
+[[environments]]
+code = "ENV:DIGITAL_NETWORK"
+label_zh = "人工通訊與算力拓撲層"
+description = "人工通訊與算力拓撲層"
+
+[[environments]]
+code = "ENV:HIGHER_DIM_MANIFOLD"
+label_zh = "高維猜想流形"
+description = "高於常規三維度自由度的猜想流形"

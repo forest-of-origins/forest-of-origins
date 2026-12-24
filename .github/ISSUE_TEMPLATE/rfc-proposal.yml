@@ -1,0 +1,34 @@
+name: RFC Proposal
+description: Propose a change to FOO-Spec axioms, invariants, domain types, or corpus conventions.
+title: "[RFC]: "
+labels: ["rfc", "spec"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form to open discussion on a specification change. Accepted proposals are documented under `docs/rfcs/` following `docs/rfcs/0000-template.md`.
+  - type: input
+    id: affected_axioms
+    attributes:
+      label: Affected Axioms & Invariants
+      placeholder: "e.g., AX-03, INV-DAG-ACYCLIC (or None)"
+    validations:
+      required: true
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary & Motivation
+      description: Explain what problem this proposal solves and why existing rules are insufficient.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Design
+      description: Outline Rust type (`foo-core`), graph check (`foo-graph`), schema, or corpus changes.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives Considered

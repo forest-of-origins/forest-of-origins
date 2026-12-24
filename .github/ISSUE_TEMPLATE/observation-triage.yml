@@ -1,0 +1,79 @@
+name: Observation Triage (New Entry Proposal)
+description: Propose a new folklore, mythological, xenobiological, or synthetic-mind entry using the FOO-Spec 4-axis life criteria and 6-step triage pipeline.
+title: "[Triage]: "
+labels: ["triage", "data"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Submit a new observation record following `docs/spec/FOO-Spec.md` §3. Every entry is evaluated strictly on the 4-axis `LifeCriteriaVector` before entering L1 (`OriginRoot` + Clade DAG) or L2 (`CompositeEntity`, `ConditionOverlay`, `AppendixRecord`).
+  - type: input
+    id: vernacular_name
+    attributes:
+      label: Vernacular Name / Cultural Label
+      placeholder: "e.g., 東亞龍 / Vampire / Ghost / AGI / Ball Lightning"
+    validations:
+      required: true
+  - type: dropdown
+    id: substrate
+    attributes:
+      label: L0 Physical Substrate Hypothesis (`SUB:*`)
+      options:
+        - "SUB:BAR.CARBON"
+        - "SUB:BAR.EXOTIC"
+        - "SUB:CMP.SILICON"
+        - "SUB:CMP.QUANTUM"
+        - "SUB:FLD.PLASMA"
+        - "SUB:FLD.METEO"
+        - "SUB:NBY.HDP"
+        - "SUB:MEM.EMERGENT"
+        - "SUB:UNKNOWN"
+    validations:
+      required: true
+  - type: dropdown
+    id: environment
+    attributes:
+      label: L0 Plane Environment (`ENV:*`)
+      options:
+        - "ENV:STD_BARYON_3D"
+        - "ENV:SUBSPACE_COMPACT"
+        - "ENV:HIGH_ENERGY_STELLAR"
+        - "ENV:DIGITAL_NETWORK"
+        - "ENV:HIGHER_DIM_MANIFOLD"
+    validations:
+      required: true
+  - type: checkboxes
+    id: life_criteria
+    attributes:
+      label: 4-Axis `LifeCriteriaVector` (check axes clearly satisfied; note unknowns below)
+      options:
+        - label: "`boundary_maintenance` — actively maintains structural or informational boundary"
+        - label: "`metabolism_or_info_flux` — continuously consumes energy or information flow"
+        - label: "`adaptive_response` — alters internal state or behavior based on input"
+        - label: "`descent_with_modification` — reproduces, forks, updates weights, or replicates memes"
+  - type: dropdown
+    id: proposed_bucket
+    attributes:
+      label: 6-Step Triage Proposed Target
+      options:
+        - "L1: CladeNode (existing OriginRoot)"
+        - "L1: OriginRoot (PRIMARY_ABIOGENESIS / MEMETIC_EMERGENCE / UNKNOWN_EXTERNAL)"
+        - "L1: OriginRoot (SECONDARY_ENGINEERED_ORIGIN with creator_ref)"
+        - "L1: CladeNode (INCERTAE_SEDIS — unknown axis present)"
+        - "L2: CompositeEntity (SYMBIONT_HOLOBIONT / CHIMERA / EMBODIED_VESSEL)"
+        - "L2: ConditionOverlay (POST_SOMATIC_MORPH / AGENT_INDUCED_STATE)"
+        - "L2: AppendixRecord (ABIOTIC_PHENOMENON / FIELD_ECHO / STATIC_ARTIFACT_OR_AUTOMATON / AUTONOMOUS_SINGLETON_ARTIFACT)"
+    validations:
+      required: true
+  - type: textarea
+    id: falsifiable_predictions
+    attributes:
+      label: Falsifiable Predictions (required for `HYPOTHETICAL` / `INCERTAE_SEDIS`)
+      description: Provide at least one testable, falsifiable prediction per `AX-08` and `INV-EPISTEMIC-PREDICTION`.
+      placeholder: "- Prediction 1...\n- Unknown axes or sensory bandwidth gaps..."
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Historical Records, Folklore Sources, or Observational Evidence
+    validations:
+      required: true

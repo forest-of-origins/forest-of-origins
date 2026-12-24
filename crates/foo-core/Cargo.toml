@@ -1,0 +1,20 @@
+[package]
+name = "foo-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+description = "Core L0-L4 domain types and compile-time invariants for Forest of Origins (FOO-Spec)"
+
+[lints]
+workspace = true
+
+[dependencies]
+schemars.workspace = true
+serde.workspace = true
+ts-rs.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+toml.workspace = true

@@ -1,0 +1,112 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  TAPLO_VERSION: "0.10.0"
+  WASM_PACK_VERSION: "0.15.2"
+  WASM_BINDGEN_VERSION: "0.2.130"
+  BINARYEN_VERSION: "version_134.a"
+
+jobs:
+  rust-quality:
+    name: "Gate 1: Format & Clippy"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+
+  rust-test:
+    name: "Gate 2: Tests"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --workspace
+
+  ssot-drift:
+    name: "Gate 3: SSOT Drift Check"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo run -p foo-cli -- export-schema --out schemas/foo-spec.schema.json
+      - run: cargo test -p foo-core
+      - run: git diff --exit-code schemas/ web/src/generated/
+
+  corpus-validation:
+    name: "Gate 4: Corpus & Graph Validation"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Install taplo
+        run: |
+          mkdir -p "$HOME/.local/bin"
+          curl -fsSL "https://github.com/tamasfe/taplo/releases/download/${TAPLO_VERSION}/taplo-linux-x86_64.gz" \
+            | gzip -dc > "$HOME/.local/bin/taplo"
+          chmod +x "$HOME/.local/bin/taplo"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - run: taplo fmt --check
+      - run: taplo check
+      - run: cargo run -p foo-cli -- validate data
+      - run: cargo run -p foo-cli -- build-bundle --data data --out /tmp/bundle.json
+
+  wasm-and-web:
+    name: "Gate 5: Wasm & Web Build"
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - name: Install wasm-pack, wasm-bindgen-cli, and binaryen
+        run: |
+          mkdir -p "$HOME/.local/bin" "$HOME/.local/binaryen"
+          tmp_dir="$(mktemp -d)"
+          trap 'rm -rf "$tmp_dir"' EXIT
+          mkdir -p "$tmp_dir/wp" "$tmp_dir/wb"
+          curl -fsSL "https://github.com/wasm-bindgen/wasm-pack/releases/download/v${WASM_PACK_VERSION}/wasm-pack-v${WASM_PACK_VERSION}-x86_64-unknown-linux-musl.tar.gz" \
+            | tar -xzf - --strip-components=1 -C "$tmp_dir/wp"
+          install -m 0755 "$tmp_dir/wp/wasm-pack" "$HOME/.local/bin/wasm-pack"
+          curl -fsSL "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/${WASM_BINDGEN_VERSION}/wasm-bindgen-${WASM_BINDGEN_VERSION}-x86_64-unknown-linux-musl.tar.gz" \
+            | tar -xzf - --strip-components=1 -C "$tmp_dir/wb"
+          for bin in wasm-bindgen wasm-bindgen-test-runner wasm2es6js; do
+            [ -f "$tmp_dir/wb/$bin" ] && install -m 0755 "$tmp_dir/wb/$bin" "$HOME/.local/bin/$bin"
+          done
+          curl -fsSL "https://github.com/WebAssembly/binaryen/releases/download/${BINARYEN_VERSION}/binaryen-${BINARYEN_VERSION}-x86_64-linux.tar.gz" \
+            | tar -xzf - --strip-components=1 -C "$HOME/.local/binaryen"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          echo "$HOME/.local/binaryen/bin" >> "$GITHUB_PATH"
+      - run: wasm-pack build --target web --out-dir ../../web/pkg crates/foo-wasm
+      - run: pnpm --dir web install --frozen-lockfile
+      - run: pnpm --dir web typecheck
+      - run: pnpm --dir web build

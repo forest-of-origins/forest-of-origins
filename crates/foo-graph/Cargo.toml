@@ -1,0 +1,16 @@
+[package]
+name = "foo-graph"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+description = "petgraph DAG engine and graph invariant validators for Forest of Origins (FOO-Spec)"
+
+[lints]
+workspace = true
+
+[dependencies]
+foo-core.workspace = true
+petgraph.workspace = true
+thiserror.workspace = true

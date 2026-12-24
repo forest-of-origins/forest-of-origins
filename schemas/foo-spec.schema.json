@@ -1,0 +1,324 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FooDocument",
+  "description": "Top-level `GitOps` TOML/JSON document for the `FOO-Spec` corpus.",
+  "type": "object",
+  "properties": {
+    "edges": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/PhylogeneticEdge"
+      }
+    },
+    "environments": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/PlaneEnvironmentEntry"
+      }
+    },
+    "schema_version": {
+      "type": "string"
+    },
+    "substrates": {
+      "type": "array",
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/SubstrateEntry"
+      }
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "schema_version"
+  ],
+  "$defs": {
+    "CladeId": {
+      "description": "Newtype identifier for a rankless *`PhyloCode`* `CladeNode`.",
+      "type": "string"
+    },
+    "EdgeSource": {
+      "description": "Typed source endpoint for a phylogenetic edge.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "source_id": {
+              "$ref": "#/$defs/CladeId"
+            },
+            "source_type": {
+              "type": "string",
+              "const": "Clade"
+            }
+          },
+          "required": [
+            "source_type",
+            "source_id"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "source_id": {
+              "$ref": "#/$defs/RootId"
+            },
+            "source_type": {
+              "type": "string",
+              "const": "Root"
+            }
+          },
+          "required": [
+            "source_type",
+            "source_id"
+          ]
+        }
+      ]
+    },
+    "EdgeType": {
+      "description": "Relationship type between nodes in the L1 phylogenetic DAG.",
+      "type": "string",
+      "enum": [
+        "VERTICAL_DESCENT",
+        "HYBRID_ORIGIN",
+        "HORIZONTAL_TRANSFER",
+        "MEMETIC_BRANCH",
+        "ENGINEERED_BY"
+      ]
+    },
+    "EnvironmentCode": {
+      "description": "Controlled vocabulary code for an L0 plane environment (`ENV:*`).",
+      "type": "string"
+    },
+    "EpistemicProfile": {
+      "description": "Epistemic status ledger enforcing `INV-EPISTEMIC-PREDICTION` at deserialization.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "confidence": {
+              "type": "number",
+              "format": "double"
+            },
+            "evidence_ids": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/EvidenceId"
+              }
+            },
+            "status": {
+              "type": "string",
+              "const": "RESOLVED"
+            }
+          },
+          "required": [
+            "status",
+            "confidence",
+            "evidence_ids"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "confidence": {
+              "type": "number",
+              "format": "double"
+            },
+            "evidence_ids": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/EvidenceId"
+              }
+            },
+            "status": {
+              "type": "string",
+              "const": "PARTIALLY_MAPPED"
+            }
+          },
+          "required": [
+            "status",
+            "confidence",
+            "evidence_ids"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "confidence": {
+              "type": "number",
+              "format": "double"
+            },
+            "evidence_ids": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/EvidenceId"
+              }
+            },
+            "falsifiable_predictions": {
+              "$ref": "#/$defs/NonEmpty_string"
+            },
+            "status": {
+              "type": "string",
+              "const": "HYPOTHETICAL"
+            }
+          },
+          "required": [
+            "status",
+            "confidence",
+            "falsifiable_predictions",
+            "evidence_ids"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "confidence": {
+              "type": "number",
+              "format": "double"
+            },
+            "evidence_ids": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/EvidenceId"
+              }
+            },
+            "falsifiable_predictions": {
+              "$ref": "#/$defs/NonEmpty_string"
+            },
+            "sensory_bandwidth_gap": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string",
+              "const": "INCERTAE_SEDIS"
+            }
+          },
+          "required": [
+            "status",
+            "confidence",
+            "sensory_bandwidth_gap",
+            "falsifiable_predictions",
+            "evidence_ids"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "reason": {
+              "type": "string"
+            },
+            "status": {
+              "type": "string",
+              "const": "SYNONYM_DEPRECATED"
+            }
+          },
+          "required": [
+            "status",
+            "reason"
+          ]
+        }
+      ]
+    },
+    "EvidenceId": {
+      "description": "Newtype identifier for an L4 `Evidence` record.",
+      "type": "string"
+    },
+    "NonEmpty_string": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "PhylogeneticEdge": {
+      "description": "Directed L1 edge enforcing `INV-NO-ABIOTIC-IN-CLADE` (`target_id: CladeId`).",
+      "type": "object",
+      "properties": {
+        "edge_type": {
+          "$ref": "#/$defs/EdgeType"
+        },
+        "epistemic": {
+          "$ref": "#/$defs/EpistemicProfile"
+        },
+        "id": {
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/EdgeSource"
+        },
+        "target_id": {
+          "$ref": "#/$defs/CladeId"
+        },
+        "weight": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "format": "double"
+        }
+      },
+      "required": [
+        "id",
+        "source",
+        "target_id",
+        "edge_type",
+        "epistemic"
+      ]
+    },
+    "PlaneEnvironmentEntry": {
+      "description": "An L0 plane or physical environment parameter record (habitat, not a clade).",
+      "type": "object",
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/EnvironmentCode"
+        },
+        "description": {
+          "type": "string"
+        },
+        "label_zh": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "label_zh",
+        "description"
+      ]
+    },
+    "RootId": {
+      "description": "Newtype identifier for an independent `OriginRoot` (e.g., `FOO-RT-000001`).",
+      "type": "string"
+    },
+    "SubstrateCode": {
+      "description": "Controlled vocabulary code for an L0 physical substrate (`SUB:*`).",
+      "type": "string"
+    },
+    "SubstrateEntry": {
+      "description": "An L0 physical substrate registry record (media attribute, not an ancestor).",
+      "type": "object",
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/SubstrateCode"
+        },
+        "description": {
+          "type": "string"
+        },
+        "examples": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "type": "string"
+          }
+        },
+        "label_zh": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "label_zh",
+        "description"
+      ]
+    }
+  }
+}

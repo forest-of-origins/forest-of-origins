@@ -1,0 +1,20 @@
+[package]
+name = "foo-wasm"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+description = "WebAssembly bindings for Forest of Origins (FOO-Spec) browser atlas"
+
+[lib]
+crate-type = [ "cdylib", "rlib" ]
+
+[lints]
+workspace = true
+
+[dependencies]
+foo-core.workspace = true
+foo-graph.workspace = true
+serde_json.workspace = true
+wasm-bindgen.workspace = true
