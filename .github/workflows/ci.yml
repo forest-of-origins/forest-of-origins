@@ -76,6 +76,8 @@ jobs:
       - run: cargo run -p foo-cli -- export-rdf --data data --format turtle --out /tmp/foo-corpus.ttl
       - run: cargo run -p foo-cli -- export-rdf --data data --format ntriples --out /tmp/foo-corpus.nt
       - run: cargo run -p foo-cli -- export-rdf --data data --format jsonld --out /tmp/foo-corpus.jsonld
+      - run: cargo run -p foo-cli -- reason --data data --format text
+      - run: cargo run -p foo-cli -- audit --data data --out /tmp/foo-audit.json
 
   wasm-and-web:
     name: "Gate 5: Wasm & Web Build"

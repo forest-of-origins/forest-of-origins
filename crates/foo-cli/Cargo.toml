@@ -13,6 +13,7 @@ workspace = true
 [dependencies]
 clap.workspace = true
 foo-core.workspace = true
+foo-datalog.workspace = true
 foo-db.workspace = true
 foo-graph.workspace = true
 foo-rdf.workspace = true

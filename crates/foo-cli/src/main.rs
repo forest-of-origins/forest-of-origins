@@ -4,8 +4,12 @@ use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
 use foo_core::{FooDocument, SCHEMA_VERSION, document_json_schema};
+use foo_datalog::{
+    DatalogError, FooDatalogEngine, NomenclaturalEventKind, NomenclaturalLedger,
+    canonical_bundle_sha256, run_projection_audit,
+};
 use foo_db::{DbError, FooDatabase};
-use foo_graph::{GraphError, validate_and_resolve};
+use foo_graph::{FooGraph, GraphError, validate_and_resolve};
 use foo_rdf::{
     FooRdfStore, RdfError, RdfExportFormat, SparqlResultFormat, serialize_bundle, serialize_tbox,
 };
@@ -64,6 +68,24 @@ enum Command {
         #[arg(long, default_value = "json")]
         format: String,
     },
+    /// Execute pure-Rust `Ascent` `Datalog` reticulate ancestry & dependency reasoning.
+    Reason {
+        #[arg(long)]
+        data: PathBuf,
+        #[arg(long)]
+        clade: Option<String>,
+        #[arg(long, default_value = "json")]
+        format: String,
+    },
+    /// Run a 4-engine `SHA-256` projection audit and optionally append to a `JSONL` ledger.
+    Audit {
+        #[arg(long)]
+        data: PathBuf,
+        #[arg(long)]
+        out: Option<PathBuf>,
+        #[arg(long)]
+        ledger: Option<PathBuf>,
+    },
 }
 
 #[derive(Debug, Error)]
@@ -96,6 +118,8 @@ enum CliError {
     Db(#[from] DbError),
     #[error("RDF/SPARQL error: {0}")]
     Rdf(#[from] RdfError),
+    #[error("Datalog/audit error: {0}")]
+    Datalog(#[from] DatalogError),
     #[error("invalid CLI usage: {0}")]
     Usage(String),
     #[error("async runtime initialization error: {0}")]
@@ -300,6 +324,116 @@ fn run(cli: Cli) -> Result<(), CliError> {
             let store = FooRdfStore::from_bundle(&bundle)?;
             let output = store.query(&sparql, result_format)?;
             print!("{}", output.body);
+        }
+        Command::Reason {
+            data,
+            clade,
+            format,
+        } => {
+            let (merged, _) = merge_toml_dir(&data)?;
+            let bundle = validate_and_resolve(&merged)?;
+            let graph = FooGraph::from_document(&merged)?;
+            let engine = FooDatalogEngine::from_bundle(&bundle)?;
+            engine.verify_graph_parity(&graph)?;
+            match (
+                clade.as_deref(),
+                format.trim().to_ascii_lowercase().as_str(),
+            ) {
+                (Some(clade_id), "json") => {
+                    let profile = engine
+                        .clade_ancestry(clade_id)
+                        .ok_or_else(|| CliError::Usage(format!("unknown clade ID '{clade_id}'")))?;
+                    println!("{}", serde_json::to_string_pretty(profile)?);
+                }
+                (Some(clade_id), "text") => {
+                    let profile = engine
+                        .clade_ancestry(clade_id)
+                        .ok_or_else(|| CliError::Usage(format!("unknown clade ID '{clade_id}'")))?;
+                    println!(
+                        "Clade {} (root={}): {} backbone ancestors, {} hybrid parents, {} reticulate ancestors",
+                        profile.clade_id,
+                        profile.backbone_root_id,
+                        profile.backbone_ancestors.len(),
+                        profile.hybrid_parents.len(),
+                        profile.reticulate_ancestors.len()
+                    );
+                    for anc in &profile.reticulate_ancestors {
+                        println!(
+                            "  <- {} [{}] min_hops={} max_strength={:.4} cross_root={}",
+                            anc.source_clade_id,
+                            anc.source_root_id,
+                            anc.min_hops,
+                            anc.max_strength,
+                            anc.cross_root
+                        );
+                    }
+                }
+                (None, "json") => {
+                    print!("{}", engine.canonical_closure_json()?);
+                }
+                (None, "text") => {
+                    print!("{}", engine.format_text_summary());
+                }
+                (_, other) => {
+                    return Err(CliError::Usage(format!(
+                        "unsupported format '{other}' (expected json or text)"
+                    )));
+                }
+            }
+        }
+        Command::Audit { data, out, ledger } => {
+            let (merged, file_count) = merge_toml_dir(&data)?;
+            let bundle = validate_and_resolve(&merged)?;
+            let graph = FooGraph::from_document(&merged)?;
+            let rdf = FooRdfStore::from_bundle(&bundle)?;
+            let datalog = FooDatalogEngine::from_bundle(&bundle)?;
+            let rt = tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()
+                .map_err(|err| CliError::Runtime(err.to_string()))?;
+            let sqlite_sha = rt.block_on(async {
+                let db = FooDatabase::open_in_memory().await?;
+                db.rebuild_from_bundle(&bundle).await?;
+                let roundtripped = db.load_bundle().await?;
+                Ok::<_, CliError>(canonical_bundle_sha256(&roundtripped)?)
+            })?;
+            let report = run_projection_audit(&bundle, &graph, &rdf, &datalog, Some(&sqlite_sha))?;
+            if let Some(out_path) = &out {
+                let json = serde_json::to_string_pretty(&report)?;
+                write_pretty_file(out_path, &json)?;
+            }
+            if let Some(ledger_path) = &ledger {
+                let mut log = if ledger_path.exists() {
+                    let content =
+                        fs::read_to_string(ledger_path).map_err(|source| CliError::Io {
+                            path: ledger_path.clone(),
+                            source,
+                        })?;
+                    NomenclaturalLedger::from_jsonl(&content)?
+                } else {
+                    NomenclaturalLedger::default()
+                };
+                log.append_event(
+                    NomenclaturalEventKind::ProjectionAuditPassed,
+                    &report.schema_version,
+                    &report.digests,
+                    report.audit_event.summary.clone(),
+                )?;
+                let jsonl = log.to_jsonl()?;
+                write_pretty_file(ledger_path, &jsonl)?;
+                println!(
+                    "Ledger updated at {} ({} verified event(s))",
+                    ledger_path.display(),
+                    log.events.len()
+                );
+            }
+            println!(
+                "Audit passed: {file_count} TOML files | {} engine checks | bundle={} | rdf={} | datalog={}",
+                report.engine_checks.len(),
+                &report.digests.canonical_bundle_sha256[..12],
+                &report.digests.rdf_ntriples_sha256[..12],
+                &report.digests.datalog_closure_sha256[..12],
+            );
         }
     }
     Ok(())
@@ -661,5 +795,59 @@ mod tests {
         for path in [tbox_path, ttl_path, nt_path, jsonld_path] {
             let _ = fs::remove_file(path);
         }
+    }
+
+    #[test]
+    fn reason_and_audit_commands_verify_closure_and_ledger_chain() {
+        let data_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
+        let tmp = std::env::temp_dir();
+        let pid = std::process::id();
+        let audit_path = tmp.join(format!("foo-cli-audit-{pid}.json"));
+        let ledger_path = tmp.join(format!("foo-cli-ledger-{pid}.jsonl"));
+
+        run(Cli {
+            command: Command::Reason {
+                data: data_dir.clone(),
+                clade: None,
+                format: "text".to_owned(),
+            },
+        })
+        .expect("reason text");
+        run(Cli {
+            command: Command::Reason {
+                data: data_dir.clone(),
+                clade: Some("FOO-CL-000015".to_owned()),
+                format: "json".to_owned(),
+            },
+        })
+        .expect("reason clade json");
+
+        // Run audit twice appending to the same JSONL ledger to verify hash chaining.
+        for _ in 0..2 {
+            run(Cli {
+                command: Command::Audit {
+                    data: data_dir.clone(),
+                    out: Some(audit_path.clone()),
+                    ledger: Some(ledger_path.clone()),
+                },
+            })
+            .expect("audit command");
+        }
+
+        let report_text = fs::read_to_string(&audit_path).expect("read audit json");
+        let report: serde_json::Value = serde_json::from_str(&report_text).expect("parse audit");
+        assert_eq!(report["engine_checks"].as_array().unwrap().len(), 4);
+
+        let ledger_text = fs::read_to_string(&ledger_path).expect("read ledger");
+        let ledger = NomenclaturalLedger::from_jsonl(&ledger_text).expect("verify ledger chain");
+        assert_eq!(ledger.events.len(), 2);
+        assert_eq!(ledger.events[0].prev_event_hash, "GENESIS");
+        assert_eq!(
+            ledger.events[1].prev_event_hash,
+            ledger.events[0].event_hash
+        );
+
+        let _ = fs::remove_file(audit_path);
+        let _ = fs::remove_file(ledger_path);
     }
 }
