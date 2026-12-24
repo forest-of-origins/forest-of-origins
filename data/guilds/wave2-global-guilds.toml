@@ -1,0 +1,13 @@
+schema_version = "0.1.0"
+
+[[guilds]]
+id = "FOO-GD-000010"
+label = "Hydrological / Marine Corridor Guardian"
+label_zh = "水域／洋流棲居守護"
+description = "Lineages, phenomena, or archetypes coupled to rivers, monsoons, subterranean aquifers, tidal bores, or marine corridors."
+
+[[guilds]]
+id = "FOO-GD-000011"
+label = "Narrative Trickster / Cultural Weaver"
+label_zh = "敘事詭計／文化編織"
+description = "Memetic archetypes specializing in story propagation, knowledge brokerage, boundary subversion, and oral-tradition compression."

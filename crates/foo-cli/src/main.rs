@@ -467,21 +467,21 @@ mod tests {
     fn phase1b_corpus_covers_all_vocabularies_variants_and_temporal_grades() {
         let data_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
         let (merged, file_count) = merge_toml_dir(&data_dir).expect("load repository data/");
-        assert_eq!(file_count, 20);
+        assert_eq!(file_count, 28);
 
         let bundle = validate_and_resolve(&merged).expect("validate and resolve corpus");
         assert_eq!(bundle.substrates.len(), 9);
         assert_eq!(bundle.environments.len(), 5);
         assert_eq!(bundle.roots.len(), 8);
-        assert_eq!(bundle.clades.len(), 20);
-        assert_eq!(bundle.edges.len(), 24);
-        assert_eq!(bundle.composites.len(), 4);
+        assert_eq!(bundle.clades.len(), 26);
+        assert_eq!(bundle.edges.len(), 33);
+        assert_eq!(bundle.composites.len(), 6);
         assert_eq!(bundle.agents.len(), 2);
-        assert_eq!(bundle.conditions.len(), 4);
-        assert_eq!(bundle.appendices.len(), 5);
-        assert_eq!(bundle.guilds.len(), 9);
-        assert_eq!(bundle.evidence.len(), 12);
-        assert_eq!(bundle.vernaculars.len(), 10);
+        assert_eq!(bundle.conditions.len(), 5);
+        assert_eq!(bundle.appendices.len(), 7);
+        assert_eq!(bundle.guilds.len(), 11);
+        assert_eq!(bundle.evidence.len(), 17);
+        assert_eq!(bundle.vernaculars.len(), 14);
 
         // Verify 100% L0 substrate coverage across roots, clades, agents, and appendices.
         let mut used_substrates = BTreeSet::new();
@@ -685,6 +685,49 @@ mod tests {
             fire_2026.mrca_clade_ids,
             vec![CladeId("FOO-CL-000017".to_owned())]
         );
+
+        // Wave 2 global folklore temporal slicing assertions
+        assert_eq!(
+            resolve("FOO-VN-000011", Some(-500)).computed_phylogenetic_grade,
+            PhylogeneticGrade::Monophyletic
+        );
+        assert_eq!(
+            resolve("FOO-VN-000011", Some(2026)).computed_phylogenetic_grade,
+            PhylogeneticGrade::Polyphyletic
+        );
+        assert_eq!(
+            resolve("FOO-VN-000012", Some(200)).computed_phylogenetic_grade,
+            PhylogeneticGrade::NonPhylogenetic
+        );
+        assert_eq!(
+            resolve("FOO-VN-000012", Some(1200)).computed_phylogenetic_grade,
+            PhylogeneticGrade::Polyphyletic
+        );
+        assert_eq!(
+            resolve("FOO-VN-000013", Some(1200)).computed_phylogenetic_grade,
+            PhylogeneticGrade::Monophyletic
+        );
+        assert_eq!(
+            resolve("FOO-VN-000013", Some(2026)).computed_phylogenetic_grade,
+            PhylogeneticGrade::Polyphyletic
+        );
+        assert_eq!(
+            resolve("FOO-VN-000014", Some(-1000)).computed_phylogenetic_grade,
+            PhylogeneticGrade::NonPhylogenetic
+        );
+        let rainbow_1000 = resolve("FOO-VN-000014", Some(1000));
+        assert_eq!(
+            rainbow_1000.computed_phylogenetic_grade,
+            PhylogeneticGrade::Monophyletic
+        );
+        assert_eq!(
+            rainbow_1000.mrca_clade_ids,
+            vec![CladeId("FOO-CL-000023".to_owned())]
+        );
+        assert_eq!(
+            resolve("FOO-VN-000014", None).computed_phylogenetic_grade,
+            PhylogeneticGrade::Polyphyletic
+        );
     }
 
     #[test]
@@ -710,14 +753,27 @@ mod tests {
                 .expect("reopen read-only");
             let stats = db.stats().await.expect("read stats");
             assert_eq!(stats.roots, 8);
-            assert_eq!(stats.clades, 20);
-            assert_eq!(stats.vernaculars, 10);
+            assert_eq!(stats.clades, 26);
+            assert_eq!(stats.vernaculars, 14);
 
             let sidhe = db.search("sidhe", None, 10).await.expect("search sidhe");
             assert!(sidhe.iter().any(|h| h.id == "FOO-VN-000005"));
 
             let fox = db.search("狐妖", None, 10).await.expect("search cjk");
             assert!(fox.iter().any(|h| h.id == "FOO-VN-000008"));
+
+            let quetzal = db
+                .search("Quetzalcoatl", None, 10)
+                .await
+                .expect("search Quetzalcoatl");
+            assert!(
+                quetzal
+                    .iter()
+                    .any(|h| h.id == "FOO-VN-000012" || h.id == "FOO-CP-000006")
+            );
+
+            let naga = db.search("那伽", None, 10).await.expect("search naga cjk");
+            assert!(naga.iter().any(|h| h.id == "FOO-VN-000011"));
         });
 
         let _ = fs::remove_file(&db_path);

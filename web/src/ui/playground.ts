@@ -3,6 +3,7 @@ import type {
   DraftValidationOk,
   DraftValidationResponse,
 } from "../wasm";
+import { type AtlasLocale, getStrings } from "./i18n";
 
 export interface PlaygroundPreset {
   id: string;
@@ -249,6 +250,31 @@ const RULE_HINTS_ZH: Record<string, string> = {
   PARSE_OR_SCHEMA: "TOML / JSON 語法錯誤或欄位不符合 FooDocument 強型別定義。",
 };
 
+const RULE_HINTS_EN: Record<string, string> = {
+  "INV-DAG-ACYCLIC":
+    "Backbone edges (VerticalDescent / HybridOrigin / MemeticBranch) must remain strictly acyclic.",
+  "INV-BACKBONE-SAME-ROOT":
+    "Vertical descent and hybrid edges must connect nodes sharing the same OriginRoot (AX-02).",
+  "INV-EPISTEMIC-PREDICTION":
+    "HYPOTHETICAL and INCERTAE_SEDIS entries require at least one falsifiable prediction (AX-08).",
+  "INV-COMPUTED-GRADE-READONLY":
+    "RawVernacularInput forbids manually supplying computed_phylogenetic_grade; foo-graph computes it.",
+  "INV-COMPOSITE-MIN-TWO":
+    "CompositeEntity requires at least 2 distinct ACTIVE components (AX-04).",
+  "INV-POST-SOMATIC-HOST":
+    "ConditionOverlay must declare at least one eligible host clade (AX-05).",
+  "INV-ENGINEERED-CROSSREF":
+    "Secondary engineered origins require a matching creator_ref and ENGINEERED_BY edge.",
+  "INV-NO-ABIOTIC-IN-CLADE":
+    "PhylogeneticEdge.target_id must not reference an abiotic AppendixRecord.",
+  DUPLICATE_ID: "Duplicate entity ID detected within the same ontology layer.",
+  MISSING_REFERENCE:
+    "Referenced substrate, root, clade, guild, or evidence record ID does not exist.",
+  SCHEMA_VERSION: "Draft schema_version must match the active foo-core specification version.",
+  PARSE_OR_SCHEMA:
+    "TOML / JSON syntax error or field mismatch against the strongly typed FooDocument schema.",
+};
+
 function esc(value: string): string {
   return value
     .replaceAll("&", "&amp;")
@@ -270,12 +296,18 @@ export interface PlaygroundController {
   open(): void;
   close(): void;
   isOpen(): boolean;
+  setLocale(locale: AtlasLocale): void;
 }
 
 export function mountPlayground(
   rootEl: HTMLElement,
   callbacks: PlaygroundCallbacks,
+  initialLocale: AtlasLocale = "zh-Hant",
 ): PlaygroundController {
+  let currentLocale: AtlasLocale = initialLocale;
+  let lastValidation: DraftValidationResponse | null | undefined = undefined;
+  const initStrings = getStrings(currentLocale);
+
   rootEl.innerHTML = `
     <div class="playground-backdrop" id="playground-backdrop" hidden>
       <div
@@ -287,10 +319,10 @@ export function mountPlayground(
       >
         <div class="playground-header">
           <div>
-            <h2 class="playground-title" id="playground-title">Wasm Draft Validator Sandbox</h2>
-            <p class="playground-subtitle">離線於瀏覽器執行 Rust <code>foo-core</code> + <code>foo-graph</code>（8 條 <code>INV-*</code> 不變量驗證與即時圖譜預覽）</p>
+            <h2 class="playground-title" id="playground-title">${esc(initStrings.playgroundTitle)}</h2>
+            <p class="playground-subtitle" id="playground-subtitle">${esc(initStrings.playgroundSubtitle)}</p>
           </div>
-          <button class="btn btn-subtle" id="playground-close-btn" type="button" aria-label="Close Sandbox">Close ×</button>
+          <button class="btn btn-subtle" id="playground-close-btn" type="button" aria-label="Close Sandbox">${esc(initStrings.playgroundClose)} ×</button>
         </div>
 
         <div class="playground-presets" id="playground-presets">
@@ -312,7 +344,7 @@ export function mountPlayground(
         <div class="playground-toolbar">
           <div class="playground-options">
             <label class="playground-option">
-              <span>Format</span>
+              <span id="playground-format-label">Format</span>
               <select class="select-input playground-select" id="playground-format">
                 <option value="auto">Auto</option>
                 <option value="toml">TOML</option>
@@ -321,12 +353,12 @@ export function mountPlayground(
             </label>
             <label class="playground-checkbox">
               <input id="playground-merge" type="checkbox" checked />
-              <span>Merge onto canonical corpus</span>
+              <span id="playground-merge-label">${esc(initStrings.playgroundMergeLabel)}</span>
             </label>
           </div>
           <div class="playground-actions">
-            <button class="btn active" id="playground-validate-btn" type="button">Validate via Wasm</button>
-            <button class="btn dossier-locate-btn" id="playground-apply-btn" type="button" disabled>Preview on Forest Graph</button>
+            <button class="btn active" id="playground-validate-btn" type="button">${esc(initStrings.playgroundValidateBtn)}</button>
+            <button class="btn dossier-locate-btn" id="playground-apply-btn" type="button" disabled>${esc(initStrings.playgroundApplyBtn)}</button>
           </div>
         </div>
 
@@ -338,16 +370,19 @@ export function mountPlayground(
         ></textarea>
 
         <div class="playground-output" id="playground-output">
-          <p class="mrca-hint">選擇上方範例草案或貼上 TOML / JSON，點擊 <strong>Validate via Wasm</strong> 即時驗證。</p>
+          <p class="mrca-hint">${esc(initStrings.playgroundEmptyDiag)}</p>
         </div>
       </div>
     </div>
   `;
 
   const backdrop = rootEl.querySelector<HTMLElement>("#playground-backdrop");
+  const titleEl = rootEl.querySelector<HTMLElement>("#playground-title");
+  const subtitleEl = rootEl.querySelector<HTMLElement>("#playground-subtitle");
   const closeBtn = rootEl.querySelector<HTMLButtonElement>("#playground-close-btn");
   const formatSelect = rootEl.querySelector<HTMLSelectElement>("#playground-format");
   const mergeCheckbox = rootEl.querySelector<HTMLInputElement>("#playground-merge");
+  const mergeLabel = rootEl.querySelector<HTMLElement>("#playground-merge-label");
   const editor = rootEl.querySelector<HTMLTextAreaElement>("#playground-editor");
   const validateBtn = rootEl.querySelector<HTMLButtonElement>("#playground-validate-btn");
   const applyBtn = rootEl.querySelector<HTMLButtonElement>("#playground-apply-btn");
@@ -367,6 +402,7 @@ export function mountPlayground(
       open() {},
       close() {},
       isOpen: () => false,
+      setLocale() {},
     };
   }
 
@@ -378,10 +414,11 @@ export function mountPlayground(
     if (!output || !applyBtn) {
       return;
     }
+    const strings = getStrings(currentLocale);
     if (!res) {
       lastValidResult = null;
       applyBtn.disabled = true;
-      output.innerHTML = `<div class="playground-result playground-result-err"><div class="resolution-row"><span class="badge badge-polyphyletic">WASM UNAVAILABLE</span></div><p class="playground-msg">Wasm 引擎尚未就緒，請確認 ./wasm/foo_wasm_bg.wasm 是否載入成功。</p></div>`;
+      output.innerHTML = `<div class="playground-result playground-result-err"><div class="resolution-row"><span class="badge badge-polyphyletic">WASM UNAVAILABLE</span></div><p class="playground-msg">${esc(strings.playgroundWasmUnavailable)}</p></div>`;
       return;
     }
 
@@ -427,7 +464,8 @@ export function mountPlayground(
 
     lastValidResult = null;
     applyBtn.disabled = true;
-    const hint = RULE_HINTS_ZH[res.rule] ?? "";
+    const hintMap = currentLocale === "en" ? RULE_HINTS_EN : RULE_HINTS_ZH;
+    const hint = hintMap[res.rule] ?? "";
     output.innerHTML = `
       <div class="playground-result playground-result-err">
         <div class="resolution-row">
@@ -440,6 +478,34 @@ export function mountPlayground(
     `;
   }
 
+  function setLocale(locale: AtlasLocale): void {
+    currentLocale = locale;
+    const strings = getStrings(locale);
+    if (titleEl) {
+      titleEl.textContent = strings.playgroundTitle;
+    }
+    if (subtitleEl) {
+      subtitleEl.textContent = strings.playgroundSubtitle;
+    }
+    if (closeBtn) {
+      closeBtn.textContent = `${strings.playgroundClose} ×`;
+    }
+    if (mergeLabel) {
+      mergeLabel.textContent = strings.playgroundMergeLabel;
+    }
+    if (validateBtn) {
+      validateBtn.textContent = strings.playgroundValidateBtn;
+    }
+    if (applyBtn) {
+      applyBtn.textContent = strings.playgroundApplyBtn;
+    }
+    if (lastValidation === undefined && output) {
+      output.innerHTML = `<p class="mrca-hint">${esc(strings.playgroundEmptyDiag)}</p>`;
+    } else if (lastValidation !== undefined) {
+      renderValidation(lastValidation);
+    }
+  }
+
   function runValidation(): void {
     if (!editor || !formatSelect || !mergeCheckbox) {
       return;
@@ -449,6 +515,7 @@ export function mountPlayground(
       formatSelect.value as DraftFormat,
       mergeCheckbox.checked,
     );
+    lastValidation = res;
     renderValidation(res);
   }
 
@@ -512,5 +579,6 @@ export function mountPlayground(
     open,
     close,
     isOpen: () => !backdrop.hidden,
+    setLocale,
   };
 }

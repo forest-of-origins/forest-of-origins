@@ -1,0 +1,46 @@
+schema_version = "0.1.0"
+
+[[appendices]]
+id = "FOO-AP-000006"
+name = "Neo-Assyrian Alabaster Lamassu Relief"
+name_zh = "亞述雪花石膏門衛浮雕"
+category = "STATIC_ARTIFACT_OR_AUTOMATON"
+substrate = "SUB:BAR.EXOTIC"
+environment = "ENV:STD_BARYON_3D"
+derived_from_clade_id = "FOO-CL-000002"
+summary = "Carved monumental gypsum-alabaster portal relief depicting a winged human-headed bull; inert physical vessel lacking metabolism or adaptive response (AX-06)."
+
+[appendices.life_criteria]
+boundary_maintenance = false
+metabolism_or_info_flux = false
+adaptive_response = false
+descent_with_modification = false
+
+[appendices.epistemic]
+status = "RESOLVED"
+confidence = 0.99
+evidence_ids = [
+  "FOO-EV-000013",
+]
+
+[[appendices]]
+id = "FOO-AP-000007"
+name = "Tidal Bore & Hydrothermal Rift Plume"
+name_zh = "湧潮與深海熱泉物理羽流"
+category = "ABIOTIC_PHENOMENON"
+substrate = "SUB:FLD.METEO"
+environment = "ENV:STD_BARYON_3D"
+summary = "Personified abiotic hydrological surges, estuarine tidal bores, and geothermal river plumes historically framed as taniwha or water-serpent phenomena (AX-06, AX-08)."
+
+[appendices.life_criteria]
+boundary_maintenance = false
+metabolism_or_info_flux = false
+adaptive_response = false
+descent_with_modification = false
+
+[appendices.epistemic]
+status = "RESOLVED"
+confidence = 0.98
+evidence_ids = [
+  "FOO-EV-000017",
+]

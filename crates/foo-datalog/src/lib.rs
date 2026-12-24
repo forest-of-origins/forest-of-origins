@@ -134,6 +134,19 @@ mod tests {
                 .hybrid_clades
                 .contains(&"FOO-CL-000012".to_owned())
         );
+        assert!(
+            engine
+                .report()
+                .hybrid_clades
+                .contains(&"FOO-CL-000026".to_owned())
+        );
+        let monsoon_hybrid = engine
+            .clade_ancestry("FOO-CL-000026")
+            .expect("FOO-CL-000026 profile");
+        assert_eq!(monsoon_hybrid.hybrid_parents.len(), 2);
+        for parent in &monsoon_hybrid.hybrid_parents {
+            assert!((parent.normalized_weight - 0.5).abs() < 1e-6);
+        }
 
         // Cross-origin composite dependencies
         let find_dep = |id: &str| {
@@ -153,6 +166,9 @@ mod tests {
         let cp4 = find_dep("FOO-CP-000004");
         assert!(cp4.is_cross_origin);
         assert!(cp4.reticulate_coupled);
+        let cp6 = find_dep("FOO-CP-000006");
+        assert!(cp6.is_cross_origin);
+        assert!(cp6.reticulate_coupled);
     }
 
     #[test]

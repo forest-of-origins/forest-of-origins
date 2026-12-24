@@ -1,0 +1,83 @@
+schema_version = "0.1.0"
+
+[[composites]]
+id = "FOO-CP-000005"
+name = "Mesopotamian Lamassu Guardian"
+name_zh = "美索不達米亞拉瑪蘇守護雕像"
+kind = "EMBODIED_VESSEL"
+guild_ids = [
+  "FOO-GD-000001",
+  "FOO-GD-000009",
+]
+summary = "Monumental embodied vessel pairing the domestic/civic protective archetype with carved Neo-Assyrian alabaster portal sculpture (AX-04, AX-06)."
+
+[[composites.components]]
+role = "civic protective archetype"
+status = "ACTIVE"
+
+[composites.components.entity]
+component_type = "Clade"
+component_id = "FOO-CL-000007"
+
+[[composites.components]]
+role = "monumental stone vessel"
+status = "ACTIVE"
+
+[composites.components.entity]
+component_type = "Appendix"
+component_id = "FOO-AP-000006"
+
+[composites.epistemic]
+status = "HYPOTHETICAL"
+confidence = 0.42
+falsifiable_predictions = [
+  "Isolated from cultural protective rituals, alabaster Lamassu reliefs display zero autonomous homeostasis or adaptive output.",
+]
+evidence_ids = [
+  "FOO-EV-000013",
+]
+
+[[composites]]
+id = "FOO-CP-000006"
+name = "Feathered Serpent Chimera (Quetzalcoatl)"
+name_zh = "羽蛇嵌合體／奎茲特克"
+kind = "CHIMERA"
+guild_ids = [
+  "FOO-GD-000002",
+  "FOO-GD-000009",
+]
+summary = "Three-component cross-origin chimera uniting biological serpents, plumed avian raptors, and the hypothetical monsoon hydro-vortex lineage (AX-04, INV-COMPOSITE-MIN-TWO)."
+
+[[composites.components]]
+role = "serpentine morphological base"
+status = "ACTIVE"
+
+[composites.components.entity]
+component_type = "Clade"
+component_id = "FOO-CL-000021"
+
+[[composites.components]]
+role = "avian plumed element"
+status = "ACTIVE"
+
+[composites.components.entity]
+component_type = "Clade"
+component_id = "FOO-CL-000022"
+
+[[composites.components]]
+role = "monsoon wind-vortex coupling"
+status = "ACTIVE"
+
+[composites.components.entity]
+component_type = "Clade"
+component_id = "FOO-CL-000023"
+
+[composites.epistemic]
+status = "HYPOTHETICAL"
+confidence = 0.34
+falsifiable_predictions = [
+  "No biological vertebrate clade exhibits plumed avian wings, squamate anatomy, and sustained atmospheric vortex coupling simultaneously outside composite iconography.",
+]
+evidence_ids = [
+  "FOO-EV-000015",
+]

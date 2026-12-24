@@ -1,0 +1,174 @@
+schema_version = "0.1.0"
+
+[[vernaculars]]
+id = "FOO-VN-000011"
+term = "Nāga / 那伽"
+language_or_culture = "South & Southeast Asian"
+
+[[vernaculars.mappings]]
+confidence = 0.8
+notes = "Early Vedic usage anchored in biological serpent and cobra taxa."
+evidence_ids = [
+  "FOO-EV-000014",
+]
+
+[vernaculars.mappings.target]
+target_type = "Clade"
+target_id = "FOO-CL-000021"
+
+[vernaculars.mappings.era_span]
+start_year = -1200
+end_year = -100
+label = "1200-100 BCE"
+
+[[vernaculars.mappings]]
+confidence = 0.45
+notes = "Epic and Puranic weather-coupled rain-serpent lineage expansion."
+evidence_ids = [
+  "FOO-EV-000014",
+]
+
+[vernaculars.mappings.target]
+target_type = "Clade"
+target_id = "FOO-CL-000023"
+
+[vernaculars.mappings.era_span]
+start_year = 100
+label = "2c-present"
+
+[[vernaculars.mappings]]
+confidence = 0.42
+notes = "Human-serpent reversible morph motif modeled as a condition overlay (AX-05)."
+evidence_ids = [
+  "FOO-EV-000014",
+]
+
+[vernaculars.mappings.target]
+target_type = "Condition"
+target_id = "FOO-CD-000005"
+
+[vernaculars.mappings.era_span]
+start_year = 100
+label = "2c-present"
+
+[[vernaculars]]
+id = "FOO-VN-000012"
+term = "Quetzalcoatl / Kukulkán / 羽蛇神"
+language_or_culture = "Mesoamerican"
+
+[[vernaculars.mappings]]
+confidence = 0.72
+notes = "Classic feathered-serpent iconography modeled as a three-component chimera (AX-04)."
+evidence_ids = [
+  "FOO-EV-000015",
+]
+
+[vernaculars.mappings.target]
+target_type = "Composite"
+target_id = "FOO-CP-000006"
+
+[vernaculars.mappings.era_span]
+start_year = -200
+label = "200 BCE-present"
+
+[[vernaculars.mappings]]
+confidence = 0.48
+notes = "Postclassic wind-and-monsoon deity associations linked to the hydro-vortex serpent clade."
+evidence_ids = [
+  "FOO-EV-000015",
+]
+
+[vernaculars.mappings.target]
+target_type = "Clade"
+target_id = "FOO-CL-000023"
+
+[vernaculars.mappings.era_span]
+start_year = 900
+label = "10c-present"
+
+[[vernaculars]]
+id = "FOO-VN-000013"
+term = "Impundulu / Thunderbird / 雷鳥"
+language_or_culture = "Southern African / Indigenous Americas"
+
+[[vernaculars.mappings]]
+confidence = 0.75
+notes = "Historical ecological observations anchored in biological raptors and storm-soaring birds."
+evidence_ids = [
+  "FOO-EV-000016",
+]
+
+[vernaculars.mappings.target]
+target_type = "Clade"
+target_id = "FOO-CL-000022"
+
+[vernaculars.mappings.era_span]
+start_year = 500
+label = "6c-present"
+
+[[vernaculars.mappings]]
+confidence = 0.44
+notes = "Modern plasma-physics reinterpretation linking lightning-bird lore to atmospheric plasma arcs."
+evidence_ids = [
+  "FOO-EV-000010",
+  "FOO-EV-000016",
+]
+
+[vernaculars.mappings.target]
+target_type = "Clade"
+target_id = "FOO-CL-000024"
+
+[vernaculars.mappings.era_span]
+start_year = 1800
+label = "19c-present"
+
+[[vernaculars]]
+id = "FOO-VN-000014"
+term = "Taniwha / Rainbow Serpent / 虹蛇・水靈"
+language_or_culture = "Polynesian / Aboriginal Australian"
+
+[[vernaculars.mappings]]
+confidence = 0.85
+notes = "Deep-time oral records encoding tidal bores, river eddies, and geothermal plumes as abiotic phenomena."
+evidence_ids = [
+  "FOO-EV-000017",
+]
+
+[vernaculars.mappings.target]
+target_type = "Appendix"
+target_id = "FOO-AP-000007"
+
+[vernaculars.mappings.era_span]
+start_year = -2000
+end_year = -500
+label = "2000-500 BCE"
+
+[[vernaculars.mappings]]
+confidence = 0.46
+notes = "Hypothetical hydro-vortex serpent stem lineage."
+evidence_ids = [
+  "FOO-EV-000017",
+]
+
+[vernaculars.mappings.target]
+target_type = "Clade"
+target_id = "FOO-CL-000023"
+
+[vernaculars.mappings.era_span]
+start_year = -499
+label = "500 BCE-present"
+
+[[vernaculars.mappings]]
+confidence = 0.4
+notes = "Derived equatorial monsoon-serpent hybrid clade sharing the hydro-vortex parent."
+evidence_ids = [
+  "FOO-EV-000017",
+]
+
+[vernaculars.mappings.target]
+target_type = "Clade"
+target_id = "FOO-CL-000026"
+
+[vernaculars.mappings.era_span]
+start_year = -499
+label = "500 BCE-present"

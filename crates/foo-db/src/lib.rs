@@ -1212,15 +1212,15 @@ mod tests {
             .expect("second rebuild");
         assert_eq!(stats1, stats2);
         assert_eq!(stats1.roots, 8);
-        assert_eq!(stats1.clades, 20);
-        assert_eq!(stats1.edges, 24);
-        assert_eq!(stats1.composites, 4);
+        assert_eq!(stats1.clades, 26);
+        assert_eq!(stats1.edges, 33);
+        assert_eq!(stats1.composites, 6);
         assert_eq!(stats1.agents, 2);
-        assert_eq!(stats1.conditions, 4);
-        assert_eq!(stats1.appendices, 5);
-        assert_eq!(stats1.guilds, 9);
-        assert_eq!(stats1.evidence, 12);
-        assert_eq!(stats1.vernaculars, 10);
+        assert_eq!(stats1.conditions, 5);
+        assert_eq!(stats1.appendices, 7);
+        assert_eq!(stats1.guilds, 11);
+        assert_eq!(stats1.evidence, 17);
+        assert_eq!(stats1.vernaculars, 14);
 
         // Diacritic-insensitive FTS5 lookup.
         let sidhe = db.search("sidhe", None, 20).await.expect("search sidhe");
