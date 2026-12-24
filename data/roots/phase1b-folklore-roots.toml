@@ -1,0 +1,64 @@
+schema_version = "0.1.0"
+
+[[roots]]
+id = "FOO-RT-000006"
+name = "ROOT-Plane-Subspace"
+name_zh = "他界緊緻空間起源根"
+primary_substrate = "SUB:NBY.HDP"
+native_environment = "ENV:SUBSPACE_COMPACT"
+summary = "Hypothetical non-baryonic origin root reinterpreting Celtic and Nordic Otherworld entities occupying compact subspace niches."
+
+[roots.origin]
+origin_class = "PRIMARY_ABIOGENESIS"
+
+[roots.epistemic]
+status = "HYPOTHETICAL"
+confidence = 0.2
+falsifiable_predictions = [
+  "If compact subspace lineages exist, repeatable localized metric or dark-sector coupling anomalies should correlate with historical threshold sites.",
+]
+evidence_ids = [
+  "FOO-EV-000007",
+]
+
+[[roots]]
+id = "FOO-RT-000007"
+name = "ROOT-Plasma-Helios"
+name_zh = "高能電漿場域起源根"
+primary_substrate = "SUB:FLD.PLASMA"
+native_environment = "ENV:HIGH_ENERGY_STELLAR"
+summary = "Hypothetical radiative plasma dissipative lineage root spanning stellar-corona flux structures and atmospheric ball-lightning morphs."
+
+[roots.origin]
+origin_class = "PRIMARY_ABIOGENESIS"
+
+[roots.epistemic]
+status = "HYPOTHETICAL"
+confidence = 0.25
+falsifiable_predictions = [
+  "Self-confined plasma structures would demonstrate active energy-flux homeostasis and persistent electromagnetic feedback exceeding passive decay times.",
+]
+evidence_ids = [
+  "FOO-EV-000010",
+]
+
+[[roots]]
+id = "FOO-RT-000008"
+name = "ROOT-Exo-Silica"
+name_zh = "非碳基異星化學起源根"
+primary_substrate = "SUB:BAR.EXOTIC"
+native_environment = "ENV:STD_BARYON_3D"
+summary = "Hypothetical exotic-chemistry origin root anchoring silicon- or non-aqueous-solvent astrobiology candidates."
+
+[roots.origin]
+origin_class = "PRIMARY_ABIOGENESIS"
+
+[roots.epistemic]
+status = "HYPOTHETICAL"
+confidence = 0.15
+falsifiable_predictions = [
+  "Spectroscopic or in-situ planetary missions would identify non-equilibrium silicate or non-aqueous polymer catalysis isolated from Earth carbon ancestry.",
+]
+evidence_ids = [
+  "FOO-EV-000011",
+]

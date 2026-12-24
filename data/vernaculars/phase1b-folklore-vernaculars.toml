@@ -1,0 +1,245 @@
+schema_version = "0.1.0"
+
+[[vernaculars]]
+id = "FOO-VN-000005"
+term = "Fairy / Sídhe / 妖精"
+language_or_culture = "Celtic / Nordic / European"
+
+[[vernaculars.mappings]]
+confidence = 0.6
+notes = "Pre-modern Otherworld stem group included in medieval folklore accounts; omitted in later narrow usages creating polyphyly."
+evidence_ids = [
+  "FOO-EV-000007",
+]
+
+[vernaculars.mappings.target]
+target_type = "Clade"
+target_id = "FOO-CL-000009"
+
+[vernaculars.mappings.era_span]
+start_year = 800
+end_year = 1599
+label = "9c-16c"
+
+[[vernaculars.mappings]]
+confidence = 0.7
+notes = "Light-coupled Sídhe / Seelie branch."
+evidence_ids = [
+  "FOO-EV-000007",
+]
+
+[vernaculars.mappings.target]
+target_type = "Clade"
+target_id = "FOO-CL-000010"
+
+[vernaculars.mappings.era_span]
+start_year = 800
+label = "9c-present"
+
+[[vernaculars.mappings]]
+confidence = 0.7
+notes = "Deep-shadow Álfar / Unseelie branch; excludes the Liminal Barrow-Fae Hybrid clade."
+evidence_ids = [
+  "FOO-EV-000007",
+]
+
+[vernaculars.mappings.target]
+target_type = "Clade"
+target_id = "FOO-CL-000011"
+
+[vernaculars.mappings.era_span]
+start_year = 800
+label = "9c-present"
+
+[[vernaculars]]
+id = "FOO-VN-000006"
+term = "Deity / Kami / 神明"
+language_or_culture = "Cross-cultural"
+
+[[vernaculars.mappings]]
+confidence = 0.9
+notes = "Personified solar photosphere, storms, and other abiotic phenomena (AX-08)."
+evidence_ids = [
+  "FOO-EV-000012",
+]
+
+[vernaculars.mappings.target]
+target_type = "Appendix"
+target_id = "FOO-AP-000003"
+
+[vernaculars.mappings.era_span]
+start_year = -2000
+label = "2000 BCE-present"
+
+[[vernaculars.mappings]]
+confidence = 0.55
+notes = "Memetic tutelary and sacred household archetypes."
+evidence_ids = [
+  "FOO-EV-000002",
+  "FOO-EV-000012",
+]
+
+[vernaculars.mappings.target]
+target_type = "Clade"
+target_id = "FOO-CL-000007"
+
+[vernaculars.mappings.era_span]
+start_year = -500
+label = "500 BCE-present"
+
+[[vernaculars.mappings]]
+confidence = 0.5
+notes = "Atmospheric weather-coupled dragon hypothesis sometimes invoked as rain deity."
+evidence_ids = [
+  "FOO-EV-000002",
+]
+
+[vernaculars.mappings.target]
+target_type = "Clade"
+target_id = "FOO-CL-000005"
+
+[vernaculars.mappings.era_span]
+start_year = 500
+label = "5c-present"
+
+[[vernaculars.mappings]]
+confidence = 0.3
+notes = "Modern cosmic-horror / high-dimensional outer-god anomalies held in INCERTAE_SEDIS."
+evidence_ids = [
+  "FOO-EV-000006",
+]
+
+[vernaculars.mappings.target]
+target_type = "Clade"
+target_id = "FOO-CL-000008"
+
+[vernaculars.mappings.era_span]
+start_year = 1920
+label = "20c-present"
+
+[[vernaculars]]
+id = "FOO-VN-000007"
+term = "Werewolf / 狼人"
+language_or_culture = "European / Global"
+
+[[vernaculars.mappings]]
+confidence = 0.78
+notes = "Mapped exclusively to the lunar-cycle phenotypic plasticity overlay on Homo sapiens (AX-05)."
+evidence_ids = [
+  "FOO-EV-000008",
+]
+
+[vernaculars.mappings.target]
+target_type = "Condition"
+target_id = "FOO-CD-000003"
+
+[vernaculars.mappings.era_span]
+start_year = 100
+label = "2c-present"
+
+[[vernaculars]]
+id = "FOO-VN-000008"
+term = "Kitsune / Huli Jing / 狐妖"
+language_or_culture = "East Asian"
+
+[[vernaculars.mappings]]
+confidence = 0.82
+notes = "Early natural-history usage referencing biological Vulpes vulpes."
+evidence_ids = [
+  "FOO-EV-000001",
+  "FOO-EV-000009",
+]
+
+[vernaculars.mappings.target]
+target_type = "Clade"
+target_id = "FOO-CL-000014"
+
+[vernaculars.mappings.era_span]
+start_year = -300
+end_year = 299
+label = "300 BCE-3c"
+
+[[vernaculars.mappings]]
+confidence = 0.65
+notes = "Later zhiguai synthesis pairing Vulpes ecology with trickster memetic archetypes."
+evidence_ids = [
+  "FOO-EV-000009",
+]
+
+[vernaculars.mappings.target]
+target_type = "Composite"
+target_id = "FOO-CP-000002"
+
+[vernaculars.mappings.era_span]
+start_year = 300
+label = "4c-present"
+
+[[vernaculars.mappings]]
+confidence = 0.58
+notes = "Possession framing recorded as kitsune-tsuki state overlay."
+evidence_ids = [
+  "FOO-EV-000009",
+]
+
+[vernaculars.mappings.target]
+target_type = "Condition"
+target_id = "FOO-CD-000004"
+
+[vernaculars.mappings.era_span]
+start_year = 900
+label = "10c-present"
+
+[[vernaculars]]
+id = "FOO-VN-000009"
+term = "Tsukumogami / 付喪神"
+language_or_culture = "East Asian (Japanese)"
+
+[[vernaculars.mappings]]
+confidence = 0.72
+notes = "Classified as an EMBODIED_VESSEL composite of craft-spirit archetype and centennial utensil."
+evidence_ids = [
+  "FOO-EV-000009",
+]
+
+[vernaculars.mappings.target]
+target_type = "Composite"
+target_id = "FOO-CP-000003"
+
+[vernaculars.mappings.era_span]
+start_year = 1300
+label = "14c-present"
+
+[[vernaculars]]
+id = "FOO-VN-000010"
+term = "Fire Elemental / 炎靈・球狀閃電"
+language_or_culture = "European Alchemy / Atmospheric Physics"
+
+[[vernaculars.mappings]]
+confidence = 0.6
+notes = "Early modern accounts mapped to hypothetical atmospheric ball-lightning morphs."
+evidence_ids = [
+  "FOO-EV-000010",
+]
+
+[vernaculars.mappings.target]
+target_type = "Clade"
+target_id = "FOO-CL-000018"
+
+[vernaculars.mappings.era_span]
+start_year = 1500
+label = "16c-present"
+
+[[vernaculars.mappings]]
+confidence = 0.5
+notes = "Modern plasma-physics extension incorporating stellar-corona flux structures."
+evidence_ids = [
+  "FOO-EV-000010",
+]
+
+[vernaculars.mappings.target]
+target_type = "Clade"
+target_id = "FOO-CL-000019"
+
+[vernaculars.mappings.era_span]
+start_year = 1950
+label = "20c-present"

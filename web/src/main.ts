@@ -3,6 +3,11 @@ import type { PhylogeneticGrade } from "./generated/PhylogeneticGrade";
 import type { ResolvedBundle } from "./generated/ResolvedBundle";
 import { ForestView } from "./graph/forestView";
 import { renderInspector } from "./ui/inspector";
+import {
+  buildSearchIndex,
+  searchAtlasIndex,
+  type SearchEntry,
+} from "./ui/search";
 import { loadWasmAtlas, type WasmAtlasHandle } from "./wasm";
 
 interface AtlasState {
@@ -27,6 +32,18 @@ function esc(value: string): string {
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;");
+}
+
+function formatYear(year: number): string {
+  return year < 0 ? `${Math.abs(year)} BCE` : `${year} CE`;
+}
+
+function isL2Entity(bundle: ResolvedBundle, id: string): boolean {
+  return (
+    bundle.composites.some((c) => c.id === id) ||
+    bundle.conditions.some((c) => c.id === id) ||
+    bundle.appendices.some((a) => a.id === id)
+  );
 }
 
 function gradeBadgeClass(grade: PhylogeneticGrade): string {
@@ -74,6 +91,31 @@ function mountShell(app: HTMLElement): void {
       <aside class="rail rail-left" id="controls-rail">
         <section class="rail-section">
           <div class="section-heading">
+            <h2 class="section-title">Atlas Search</h2>
+            <span class="section-kicker">/ · CTRL+K</span>
+          </div>
+          <div class="search-box">
+            <input
+              class="search-input"
+              id="atlas-search-input"
+              type="search"
+              placeholder="搜尋中/英名稱、ID、俗名、基底…"
+              autocomplete="off"
+              aria-label="Search atlas entities, vernaculars, guilds, and substrates"
+            />
+            <button
+              class="search-clear"
+              id="atlas-search-clear"
+              type="button"
+              aria-label="Clear search"
+              hidden
+            >×</button>
+          </div>
+          <div id="atlas-search-results"></div>
+        </section>
+
+        <section class="rail-section">
+          <div class="section-heading">
             <h2 class="section-title">Vernacular &amp; Era Slicer</h2>
             <span class="section-kicker">L4 · WASM</span>
           </div>
@@ -92,13 +134,14 @@ function mountShell(app: HTMLElement): void {
               class="year-slider"
               id="year-slider"
               type="range"
-              min="400"
+              min="-2000"
               max="2026"
               step="1"
               value="600"
               disabled
             />
             <div class="preset-row">
+              <button class="btn preset-btn" data-year="-1000" id="preset-1000bce" type="button">1000 BCE</button>
               <button class="btn preset-btn" data-year="600" id="preset-600" type="button">600 CE</button>
               <button class="btn preset-btn" data-year="1400" id="preset-1400" type="button">1400 CE</button>
               <button class="btn preset-btn" data-year="2026" id="preset-2026" type="button">2026 CE</button>
@@ -155,6 +198,9 @@ function initAtlas(state: AtlasState): void {
   const canvasEl = document.querySelector<HTMLElement>("#forest-canvas");
   const inspectorEl = document.querySelector<HTMLElement>("#specimen-inspector");
   const wasmBadge = document.querySelector<HTMLElement>("#wasm-status");
+  const searchInput = document.querySelector<HTMLInputElement>("#atlas-search-input");
+  const searchClear = document.querySelector<HTMLButtonElement>("#atlas-search-clear");
+  const searchResultsEl = document.querySelector<HTMLElement>("#atlas-search-results");
   const vernacularSelect = document.querySelector<HTMLSelectElement>("#vernacular-select");
   const btnEraAll = document.querySelector<HTMLButtonElement>("#btn-era-all");
   const btnEraYear = document.querySelector<HTMLButtonElement>("#btn-era-year");
@@ -173,6 +219,9 @@ function initAtlas(state: AtlasState): void {
     !canvasEl ||
     !inspectorEl ||
     !wasmBadge ||
+    !searchInput ||
+    !searchClear ||
+    !searchResultsEl ||
     !vernacularSelect ||
     !btnEraAll ||
     !btnEraYear ||
@@ -197,6 +246,10 @@ function initAtlas(state: AtlasState): void {
     wasmBadge.textContent = "Wasm: unavailable";
     wasmBadge.classList.add("fallback");
   }
+
+  const searchIndex = buildSearchIndex(state.bundle);
+  let activeSearchItems: SearchEntry[] = [];
+  let activeSearchIdx = 0;
 
   // Populate vernacular dropdown.
   vernacularSelect.innerHTML = [
@@ -226,6 +279,179 @@ function initAtlas(state: AtlasState): void {
     state.selectedKind = evt.type;
     syncAll();
   });
+
+  function getActiveVernacularTargetIds(
+    vernacularId: string,
+    yearArg: number | null,
+  ): string[] {
+    const base = state.bundle.vernaculars.find((v) => v.id === vernacularId);
+    if (!base) {
+      return [];
+    }
+    if (state.atlas) {
+      return state.atlas.resolveVernacularAtYear(vernacularId, yearArg).active_target_ids;
+    }
+    const active = new Set<string>();
+    base.mappings.forEach((m) => {
+      const afterStart =
+        yearArg === null || m.era_span.start_year === null || yearArg >= m.era_span.start_year;
+      const beforeEnd =
+        yearArg === null || m.era_span.end_year === null || yearArg <= m.era_span.end_year;
+      if (afterStart && beforeEnd) {
+        active.add(m.target.target_id);
+      }
+    });
+    return [...active];
+  }
+
+  function getFilterMatchingIds(): Set<string> {
+    const ids = new Set<string>();
+    state.bundle.clades.forEach((c) => {
+      const subOk = !state.substrateFilter || c.substrate === state.substrateFilter;
+      const guildOk = !state.guildFilter || c.guild_ids.includes(state.guildFilter);
+      if (subOk && guildOk) {
+        ids.add(c.id);
+      }
+    });
+    state.bundle.composites.forEach((cp) => {
+      const subOk = !state.substrateFilter;
+      const guildOk = !state.guildFilter || cp.guild_ids.includes(state.guildFilter);
+      if (subOk && guildOk) {
+        ids.add(cp.id);
+      }
+    });
+    state.bundle.conditions.forEach((cd) => {
+      const subOk = !state.substrateFilter;
+      const guildOk = !state.guildFilter || cd.guild_ids.includes(state.guildFilter);
+      if (subOk && guildOk) {
+        ids.add(cd.id);
+      }
+    });
+    state.bundle.appendices.forEach((ap) => {
+      const subOk = !state.substrateFilter || ap.substrate === state.substrateFilter;
+      const guildOk = !state.guildFilter;
+      if (subOk && guildOk) {
+        ids.add(ap.id);
+      }
+    });
+    return ids;
+  }
+
+  function renderSearchResults(): void {
+    if (!searchInput || !searchClear || !searchResultsEl) {
+      return;
+    }
+    const query = searchInput.value;
+    const trimmed = query.trim();
+    searchClear.hidden = query.length === 0;
+
+    if (!trimmed) {
+      activeSearchItems = [];
+      activeSearchIdx = 0;
+      searchResultsEl.innerHTML = "";
+      return;
+    }
+
+    const result = searchAtlasIndex(searchIndex, query, 12);
+    activeSearchItems = result.items;
+    if (activeSearchIdx >= activeSearchItems.length) {
+      activeSearchIdx = 0;
+    }
+
+    if (result.total === 0) {
+      searchResultsEl.innerHTML = `<p class="search-meta">No matches for "${esc(trimmed)}"</p>`;
+      return;
+    }
+
+    const metaText =
+      result.total > result.items.length
+        ? `Showing top ${result.items.length} of ${result.total} matches`
+        : `${result.total} match${result.total === 1 ? "" : "es"}`;
+
+    searchResultsEl.innerHTML = `
+      <p class="search-meta">${esc(metaText)}</p>
+      <ul class="search-results" role="listbox">
+        ${result.items
+          .map(
+            (entry, idx) => `
+            <li role="option" aria-selected="${idx === activeSearchIdx}">
+              <button
+                class="search-item ${idx === activeSearchIdx ? "active" : ""}"
+                data-search-idx="${idx}"
+                type="button"
+              >
+                <div class="search-item-head">
+                  <span class="search-item-title">${esc(entry.title)}</span>
+                  <span class="search-badge search-badge-${esc(entry.kind)}">${esc(entry.badge)}</span>
+                </div>
+                <span class="search-item-meta">${esc(entry.meta)}</span>
+              </button>
+            </li>
+          `,
+          )
+          .join("")}
+      </ul>
+    `;
+
+    searchResultsEl.querySelectorAll<HTMLButtonElement>("[data-search-idx]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.dataset.searchIdx);
+        const entry = activeSearchItems[idx];
+        if (entry) {
+          applySearchEntry(entry);
+        }
+      });
+    });
+  }
+
+  function applySearchEntry(entry: SearchEntry): void {
+    state.tracedAncestors.clear();
+    if (
+      entry.kind === "root" ||
+      entry.kind === "clade" ||
+      entry.kind === "composite" ||
+      entry.kind === "condition" ||
+      entry.kind === "appendix"
+    ) {
+      state.vernacularId = "";
+      state.substrateFilter = "";
+      state.guildFilter = "";
+      if (entry.kind === "composite" || entry.kind === "condition" || entry.kind === "appendix") {
+        state.showL2 = true;
+      }
+      state.selectedId = entry.id;
+      state.selectedKind = "node";
+      syncAll();
+      view.focusElement(entry.id);
+    } else if (entry.kind === "vernacular") {
+      state.substrateFilter = "";
+      state.guildFilter = "";
+      state.vernacularId = entry.id;
+      state.eraMode = "all";
+      state.selectedId = null;
+      state.selectedKind = "empty";
+      const targets = getActiveVernacularTargetIds(entry.id, null);
+      if (targets.some((id) => isL2Entity(state.bundle, id))) {
+        state.showL2 = true;
+      }
+      syncAll();
+      view.focusElements(targets);
+    } else if (entry.kind === "guild") {
+      state.vernacularId = "";
+      state.substrateFilter = "";
+      state.guildFilter = entry.id;
+      state.showL2 = true;
+      syncAll();
+      view.focusElements(getFilterMatchingIds());
+    } else if (entry.kind === "substrate") {
+      state.vernacularId = "";
+      state.guildFilter = "";
+      state.substrateFilter = entry.id;
+      state.showL2 = true;
+      syncAll();
+      view.focusElements(getFilterMatchingIds());
+    }
+  }
 
   function toggleMrcaClade(cladeId: string): void {
     state.tracedAncestors.clear();
@@ -306,15 +532,9 @@ function initAtlas(state: AtlasState): void {
       mrcaList = res.resolved.mrca_clade_ids;
       res.active_target_ids.forEach((id) => activeIds.add(id));
     } else {
-      base.mappings.forEach((m) => {
-        const afterStart =
-          yearArg === null || m.era_span.start_year === null || yearArg >= m.era_span.start_year;
-        const beforeEnd =
-          yearArg === null || m.era_span.end_year === null || yearArg <= m.era_span.end_year;
-        if (afterStart && beforeEnd) {
-          activeIds.add(m.target.target_id);
-        }
-      });
+      getActiveVernacularTargetIds(state.vernacularId, yearArg).forEach((id) =>
+        activeIds.add(id),
+      );
     }
 
     mrcaList.forEach((id) => mrcaIds.add(id));
@@ -422,7 +642,7 @@ function initAtlas(state: AtlasState): void {
     yearSlider.disabled = state.eraMode === "all";
     yearSlider.value = String(state.year);
     yearReadout.textContent =
-      state.eraMode === "all" ? "All Eras" : `${state.year} CE`;
+      state.eraMode === "all" ? "All Eras" : formatYear(state.year);
 
     btnReticulate.classList.toggle("active", state.showReticulate);
     btnL2.classList.toggle("active", state.showL2);
@@ -450,34 +670,7 @@ function initAtlas(state: AtlasState): void {
       mHighlight.cladeIds.forEach((id) => primaryIds.add(id));
     } else if (state.substrateFilter || state.guildFilter) {
       dimOthers = true;
-      state.bundle.clades.forEach((c) => {
-        const subOk = !state.substrateFilter || c.substrate === state.substrateFilter;
-        const guildOk = !state.guildFilter || c.guild_ids.includes(state.guildFilter);
-        if (subOk && guildOk) {
-          primaryIds.add(c.id);
-        }
-      });
-      state.bundle.composites.forEach((cp) => {
-        const subOk = !state.substrateFilter;
-        const guildOk = !state.guildFilter || cp.guild_ids.includes(state.guildFilter);
-        if (subOk && guildOk) {
-          primaryIds.add(cp.id);
-        }
-      });
-      state.bundle.conditions.forEach((cd) => {
-        const subOk = !state.substrateFilter;
-        const guildOk = !state.guildFilter || cd.guild_ids.includes(state.guildFilter);
-        if (subOk && guildOk) {
-          primaryIds.add(cd.id);
-        }
-      });
-      state.bundle.appendices.forEach((ap) => {
-        const subOk = !state.substrateFilter || ap.substrate === state.substrateFilter;
-        const guildOk = !state.guildFilter;
-        if (subOk && guildOk) {
-          primaryIds.add(ap.id);
-        }
-      });
+      getFilterMatchingIds().forEach((id) => primaryIds.add(id));
     }
 
     view.applyHighlight({
@@ -500,9 +693,22 @@ function initAtlas(state: AtlasState): void {
         onSelectEntity(id) {
           state.tracedAncestors.clear();
           const isEdge = state.bundle.edges.some((e) => e.id === id);
+          if (!isEdge && isL2Entity(state.bundle, id)) {
+            state.showL2 = true;
+          }
           state.selectedId = id;
           state.selectedKind = isEdge ? "edge" : "node";
           syncAll();
+          if (!isEdge) {
+            view.focusElement(id);
+          }
+        },
+        onFocusEntity(id) {
+          if (isL2Entity(state.bundle, id)) {
+            state.showL2 = true;
+            syncAll();
+          }
+          view.focusElement(id);
         },
         onShortcut(key) {
           state.tracedAncestors.clear();
@@ -512,26 +718,48 @@ function initAtlas(state: AtlasState): void {
             state.vernacularId = "FOO-VN-000001";
             state.eraMode = "year";
             state.year = 600;
+            syncAll();
+            view.focusElements(getActiveVernacularTargetIds("FOO-VN-000001", 600));
           } else if (key === "dragon-1400") {
             state.vernacularId = "FOO-VN-000001";
             state.eraMode = "year";
             state.year = 1400;
+            syncAll();
+            view.focusElements(getActiveVernacularTargetIds("FOO-VN-000001", 1400));
+          } else if (key === "fairy-paraphyletic") {
+            state.vernacularId = "FOO-VN-000005";
+            state.eraMode = "year";
+            state.year = 1400;
+            syncAll();
+            view.focusElements(getActiveVernacularTargetIds("FOO-VN-000005", 1400));
+          } else if (key === "deity-ax08") {
+            state.vernacularId = "FOO-VN-000006";
+            state.eraMode = "year";
+            state.year = 2026;
+            state.showL2 = true;
+            syncAll();
+            view.focusElements(getActiveVernacularTargetIds("FOO-VN-000006", 2026));
           } else if (key === "agi") {
             state.vernacularId = "";
             state.showReticulate = true;
             state.selectedId = "FOO-RT-000003";
             state.selectedKind = "node";
+            syncAll();
+            view.focusElement("FOO-RT-000003");
           } else if (key === "vampire") {
             state.vernacularId = "";
             state.showL2 = true;
             state.selectedId = "FOO-CD-000001";
             state.selectedKind = "node";
+            syncAll();
+            view.focusElement("FOO-CD-000001");
           } else if (key === "anomaly") {
             state.vernacularId = "";
             state.selectedId = "FOO-CL-000008";
             state.selectedKind = "node";
+            syncAll();
+            view.focusElement("FOO-CL-000008");
           }
-          syncAll();
         },
         onTraceLineage(cladeId) {
           if (!state.atlas) {
@@ -541,6 +769,7 @@ function initAtlas(state: AtlasState): void {
           state.tracedAncestors = new Set(ancestors);
           state.vernacularId = "";
           syncAll();
+          view.focusElements(ancestors);
         },
         onToggleMrcaClade(cladeId) {
           toggleMrcaClade(cladeId);
@@ -548,6 +777,68 @@ function initAtlas(state: AtlasState): void {
       },
     );
   }
+
+  // Wire search input and keyboard shortcuts.
+  searchInput.addEventListener("input", () => {
+    activeSearchIdx = 0;
+    renderSearchResults();
+  });
+
+  searchInput.addEventListener("keydown", (evt) => {
+    if (evt.key === "ArrowDown") {
+      if (activeSearchItems.length > 0) {
+        evt.preventDefault();
+        activeSearchIdx = (activeSearchIdx + 1) % activeSearchItems.length;
+        renderSearchResults();
+      }
+    } else if (evt.key === "ArrowUp") {
+      if (activeSearchItems.length > 0) {
+        evt.preventDefault();
+        activeSearchIdx =
+          (activeSearchIdx - 1 + activeSearchItems.length) % activeSearchItems.length;
+        renderSearchResults();
+      }
+    } else if (evt.key === "Enter") {
+      const entry = activeSearchItems[activeSearchIdx];
+      if (entry) {
+        evt.preventDefault();
+        applySearchEntry(entry);
+      }
+    } else if (evt.key === "Escape") {
+      evt.preventDefault();
+      searchInput.value = "";
+      activeSearchIdx = 0;
+      renderSearchResults();
+      searchInput.blur();
+    }
+  });
+
+  searchClear.addEventListener("click", () => {
+    searchInput.value = "";
+    activeSearchIdx = 0;
+    renderSearchResults();
+    searchInput.focus();
+  });
+
+  window.addEventListener("keydown", (evt) => {
+    const target = evt.target as HTMLElement | null;
+    const isTypingField =
+      target !== null &&
+      (target.tagName === "INPUT" ||
+        target.tagName === "TEXTAREA" ||
+        target.tagName === "SELECT" ||
+        target.isContentEditable);
+
+    if ((evt.metaKey || evt.ctrlKey) && evt.key.toLowerCase() === "k") {
+      evt.preventDefault();
+      searchInput.focus();
+      searchInput.select();
+    } else if (!isTypingField && evt.key === "/") {
+      evt.preventDefault();
+      searchInput.focus();
+      searchInput.select();
+    }
+  });
 
   // Wire static controls.
   vernacularSelect.addEventListener("change", () => {

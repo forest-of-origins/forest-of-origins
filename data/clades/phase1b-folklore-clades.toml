@@ -1,0 +1,333 @@
+schema_version = "0.1.0"
+
+[[clades]]
+id = "FOO-CL-000009"
+root_id = "FOO-RT-000006"
+name = "Subspace Non-Baryonic Stem (hyp.)"
+name_zh = "他界非重子幹群"
+substrate = "SUB:NBY.HDP"
+environment = "ENV:SUBSPACE_COMPACT"
+guild_ids = [
+  "FOO-GD-000006",
+]
+summary = "Ancestral stem clade hypothesized for non-baryonic topological lineages native to compact subspace habitats."
+
+[clades.life_criteria]
+boundary_maintenance = true
+metabolism_or_info_flux = true
+adaptive_response = true
+descent_with_modification = true
+
+[clades.epistemic]
+status = "HYPOTHETICAL"
+confidence = 0.2
+falsifiable_predictions = [
+  "Independent detection of self-maintaining non-baryonic field topologies should precede assignment of derived folklore branches.",
+]
+evidence_ids = [
+  "FOO-EV-000007",
+]
+
+[[clades]]
+id = "FOO-CL-000010"
+root_id = "FOO-RT-000006"
+name = "Seelie / Light-Coupled Sídhe (hyp.)"
+name_zh = "光明妖精支（Sídhe）"
+substrate = "SUB:NBY.HDP"
+environment = "ENV:SUBSPACE_COMPACT"
+guild_ids = [
+  "FOO-GD-000006",
+  "FOO-GD-000009",
+]
+summary = "Hypothetical diurnal or light-coupled subspace branch corresponding to Gaelic Sídhe and Seelie court accounts."
+
+[clades.life_criteria]
+boundary_maintenance = true
+metabolism_or_info_flux = true
+adaptive_response = true
+descent_with_modification = true
+
+[clades.epistemic]
+status = "HYPOTHETICAL"
+confidence = 0.2
+falsifiable_predictions = [
+  "Optical-coupling signatures associated with Seelie-class threshold reports would exhibit measurable diurnal periodicity.",
+]
+evidence_ids = [
+  "FOO-EV-000007",
+]
+
+[[clades]]
+id = "FOO-CL-000011"
+root_id = "FOO-RT-000006"
+name = "Unseelie / Deep-Shadow Álfar (hyp.)"
+name_zh = "幽影精靈支（Álfar）"
+substrate = "SUB:NBY.HDP"
+environment = "ENV:SUBSPACE_COMPACT"
+guild_ids = [
+  "FOO-GD-000006",
+  "FOO-GD-000007",
+]
+summary = "Hypothetical low-luminance subterranean/nocturnal subspace branch corresponding to Unseelie and deep-barrow Álfar lore."
+
+[clades.life_criteria]
+boundary_maintenance = true
+metabolism_or_info_flux = true
+adaptive_response = true
+descent_with_modification = true
+
+[clades.epistemic]
+status = "HYPOTHETICAL"
+confidence = 0.2
+falsifiable_predictions = [
+  "Nocturnal or subterranean monitoring should isolate distinct spectral profiles separating this branch from diurnal Sídhe reports.",
+]
+evidence_ids = [
+  "FOO-EV-000007",
+]
+
+[[clades]]
+id = "FOO-CL-000012"
+root_id = "FOO-RT-000006"
+name = "Liminal Barrow-Fae Hybrid (hyp.)"
+name_zh = "塚丘邊界雜交妖精"
+substrate = "SUB:NBY.HDP"
+environment = "ENV:SUBSPACE_COMPACT"
+guild_ids = [
+  "FOO-GD-000006",
+]
+summary = "Hypothetical reticulate hybrid clade combining traits of light-coupled Sídhe and deep-shadow Álfar lineages inside the subspace DAG."
+
+[clades.life_criteria]
+boundary_maintenance = true
+metabolism_or_info_flux = true
+adaptive_response = true
+descent_with_modification = true
+
+[clades.epistemic]
+status = "HYPOTHETICAL"
+confidence = 0.18
+falsifiable_predictions = [
+  "Boundary-site signatures would display bimodal coupling markers inherited from both parent subspace branches.",
+]
+evidence_ids = [
+  "FOO-EV-000007",
+]
+
+[[clades]]
+id = "FOO-CL-000013"
+root_id = "FOO-RT-000001"
+name = "Canis lupus"
+name_zh = "灰狼"
+substrate = "SUB:BAR.CARBON"
+environment = "ENV:STD_BARYON_3D"
+guild_ids = [
+  "FOO-GD-000007",
+]
+summary = "Extant terrestrial carnivore clade serving as biological comparator for European lycanthropy folklore."
+
+[clades.life_criteria]
+boundary_maintenance = true
+metabolism_or_info_flux = true
+adaptive_response = true
+descent_with_modification = true
+
+[clades.epistemic]
+status = "RESOLVED"
+confidence = 0.99
+evidence_ids = [
+  "FOO-EV-000001",
+]
+
+[[clades]]
+id = "FOO-CL-000014"
+root_id = "FOO-RT-000001"
+name = "Vulpes vulpes"
+name_zh = "赤狐"
+substrate = "SUB:BAR.CARBON"
+environment = "ENV:STD_BARYON_3D"
+guild_ids = [
+  "FOO-GD-000007",
+]
+summary = "Extant nocturnal canid clade historically conflated with East Asian fox-spirit narratives and symbiotic holobionts."
+
+[clades.life_criteria]
+boundary_maintenance = true
+metabolism_or_info_flux = true
+adaptive_response = true
+descent_with_modification = true
+
+[clades.epistemic]
+status = "RESOLVED"
+confidence = 0.99
+evidence_ids = [
+  "FOO-EV-000001",
+]
+
+[[clades]]
+id = "FOO-CL-000015"
+root_id = "FOO-RT-000004"
+name = "Vulpine Trickster Archetype"
+name_zh = "狐靈原型模因支"
+substrate = "SUB:MEM.EMERGENT"
+environment = "ENV:STD_BARYON_3D"
+guild_ids = [
+  "FOO-GD-000004",
+  "FOO-GD-000009",
+]
+summary = "Self-propagating memetic lineage capturing East Asian shapeshifting fox-spirit motifs decoupled from biological Vulpes ancestry."
+
+[clades.life_criteria]
+boundary_maintenance = true
+metabolism_or_info_flux = true
+adaptive_response = true
+descent_with_modification = true
+
+[clades.epistemic]
+status = "HYPOTHETICAL"
+confidence = 0.45
+falsifiable_predictions = [
+  "Comparative philology should track distinct horizontal narrative borrowings linking biological fox ecology to trickster shrine archetypes.",
+]
+evidence_ids = [
+  "FOO-EV-000009",
+]
+
+[[clades]]
+id = "FOO-CL-000016"
+root_id = "FOO-RT-000004"
+name = "Heirloom Craft-Spirit Archetype"
+name_zh = "器物付喪模因支"
+substrate = "SUB:MEM.EMERGENT"
+environment = "ENV:STD_BARYON_3D"
+guild_ids = [
+  "FOO-GD-000001",
+  "FOO-GD-000004",
+]
+summary = "Memetic lineage modeling household object-animation beliefs that inhabit aged craft utensils as composite vessels."
+
+[clades.life_criteria]
+boundary_maintenance = true
+metabolism_or_info_flux = true
+adaptive_response = true
+descent_with_modification = true
+
+[clades.epistemic]
+status = "HYPOTHETICAL"
+confidence = 0.4
+falsifiable_predictions = [
+  "Historical archive frequencies of animated-tool tales should rise measurably with urban craft longevity and heirloom curation norms.",
+]
+evidence_ids = [
+  "FOO-EV-000009",
+]
+
+[[clades]]
+id = "FOO-CL-000017"
+root_id = "FOO-RT-000007"
+name = "Self-Confined Plasma Stem (hyp.)"
+name_zh = "自約束電漿耗散幹群"
+substrate = "SUB:FLD.PLASMA"
+environment = "ENV:HIGH_ENERGY_STELLAR"
+guild_ids = [
+  "FOO-GD-000008",
+]
+summary = "Hypothetical ancestral stem for persistent magnetohydrodynamic dissipative structures."
+
+[clades.life_criteria]
+boundary_maintenance = true
+metabolism_or_info_flux = true
+adaptive_response = true
+descent_with_modification = true
+
+[clades.epistemic]
+status = "HYPOTHETICAL"
+confidence = 0.22
+falsifiable_predictions = [
+  "Controlled laboratory plasma containment would show spontaneous branching or self-replication modes above critical magnetic-helicity thresholds.",
+]
+evidence_ids = [
+  "FOO-EV-000010",
+]
+
+[[clades]]
+id = "FOO-CL-000018"
+root_id = "FOO-RT-000007"
+name = "Atmospheric Ball-Lightning Morph (hyp.)"
+name_zh = "大氣球狀閃電電漿體"
+substrate = "SUB:FLD.PLASMA"
+environment = "ENV:STD_BARYON_3D"
+guild_ids = [
+  "FOO-GD-000002",
+  "FOO-GD-000008",
+]
+summary = "Hypothetical plasma clade inhabiting standard 3D planetary atmospheres, illustrating AX-02 separation of environment from ancestry."
+
+[clades.life_criteria]
+boundary_maintenance = true
+metabolism_or_info_flux = true
+adaptive_response = true
+descent_with_modification = true
+
+[clades.epistemic]
+status = "HYPOTHETICAL"
+confidence = 0.25
+falsifiable_predictions = [
+  "High-speed field spectroscopy of ball lightning would reveal persistent internal energy recycling rather than simple thermal cooling.",
+]
+evidence_ids = [
+  "FOO-EV-000010",
+]
+
+[[clades]]
+id = "FOO-CL-000019"
+root_id = "FOO-RT-000007"
+name = "Solar-Corona Flux Elemental (hyp.)"
+name_zh = "日冕磁通電漿元素體"
+substrate = "SUB:FLD.PLASMA"
+environment = "ENV:HIGH_ENERGY_STELLAR"
+guild_ids = [
+  "FOO-GD-000008",
+]
+summary = "Hypothetical high-energy plasma lineage evolving in stellar magnetic loops, anchoring classical fire-elemental analogies."
+
+[clades.life_criteria]
+boundary_maintenance = true
+metabolism_or_info_flux = true
+adaptive_response = true
+descent_with_modification = true
+
+[clades.epistemic]
+status = "HYPOTHETICAL"
+confidence = 0.16
+falsifiable_predictions = [
+  "Solar magnetogram archives would uncover non-random adaptive loop restructuring incompatible with passive MHD reconnection alone.",
+]
+evidence_ids = [
+  "FOO-EV-000010",
+]
+
+[[clades]]
+id = "FOO-CL-000020"
+root_id = "FOO-RT-000008"
+name = "Litho-Silicate Cryo-Clade (hyp.)"
+name_zh = "矽基非水溶劑假說支"
+substrate = "SUB:BAR.EXOTIC"
+environment = "ENV:STD_BARYON_3D"
+summary = "Hypothetical exotic-chemistry lineage utilizing silicate or non-aqueous solvents within standard 3D baryonic environments."
+
+[clades.life_criteria]
+boundary_maintenance = true
+metabolism_or_info_flux = true
+adaptive_response = true
+descent_with_modification = true
+
+[clades.epistemic]
+status = "HYPOTHETICAL"
+confidence = 0.15
+falsifiable_predictions = [
+  "Laboratory prebiotic simulations in cryogenic methane/ammonia or silicate regimes would generate self-replicating catalytic networks.",
+]
+evidence_ids = [
+  "FOO-EV-000011",
+]

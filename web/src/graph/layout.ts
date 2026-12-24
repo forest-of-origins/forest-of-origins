@@ -22,14 +22,18 @@ interface PositionedBox {
 
 const NODE_W = 196;
 const NODE_H = 54;
-const COL_GAP = 32;
+const COL_GAP = 26;
 const ROW_GAP = 42;
 const ROOT_PAD_X = 34;
 const ROOT_PAD_TOP = 56;
 const ROOT_PAD_BOTTOM = 28;
-const BOX_GAP_X = 62;
+const BOX_GAP_X = 56;
 const BOX_GAP_Y = 92;
-const MAX_ROW_WIDTH = 1080;
+const MAX_ROW_WIDTH = 1540;
+const L2_CELL_W = 216;
+const L2_COL_GAP = 44;
+const L2_ROW_GAP = 110;
+const MAX_L2_PER_ROW = 5;
 
 function shortLabel(name: string, nameZh: string | null): string {
   return nameZh ? `${nameZh}\n${name}` : name;
@@ -121,7 +125,7 @@ function layoutRootBox(
 
   return {
     id: rootId,
-    width: Math.max(256, innerW + ROOT_PAD_X * 2),
+    width: Math.max(300, innerW + ROOT_PAD_X * 2),
     height: Math.max(128, innerH + ROOT_PAD_TOP + ROOT_PAD_BOTTOM),
     nodes,
   };
@@ -235,46 +239,53 @@ export function buildForestElements(bundle: ResolvedBundle): ElementDefinition[]
     cursorY += rowHeight + BOX_GAP_Y;
   }
 
-  // L2 tray below independent origin roots.
-  const l2Items: Array<{
+  // L2 tray below independent origin roots, grouped into semantic rows.
+  type L2Item = {
     id: string;
     label: string;
     kind: NodeKind;
     substrate: string;
     guilds: string[];
-  }> = [];
+  };
 
   const appendixMap = new Map(bundle.appendices.map((a) => [a.id, a]));
+  const chunkRows = (items: L2Item[]): L2Item[][] => {
+    const out: L2Item[][] = [];
+    for (let i = 0; i < items.length; i += MAX_L2_PER_ROW) {
+      out.push(items.slice(i, i + MAX_L2_PER_ROW));
+    }
+    return out;
+  };
 
-  for (const composite of bundle.composites) {
-    l2Items.push({
-      id: composite.id,
-      label: shortLabel(composite.name, composite.name_zh),
-      kind: "composite",
-      substrate: "COMPOSITE",
-      guilds: composite.guild_ids,
-    });
-  }
-  for (const condition of bundle.conditions) {
-    l2Items.push({
-      id: condition.id,
-      label: shortLabel(condition.name, condition.name_zh),
-      kind: "condition",
-      substrate: "OVERLAY",
-      guilds: condition.guild_ids,
-    });
-  }
-  for (const appendix of bundle.appendices) {
-    l2Items.push({
-      id: appendix.id,
-      label: shortLabel(appendix.name, appendix.name_zh),
-      kind: "appendix",
-      substrate: appendix.substrate,
-      guilds: [],
-    });
-  }
+  const compositeItems: L2Item[] = bundle.composites.map((composite) => ({
+    id: composite.id,
+    label: shortLabel(composite.name, composite.name_zh),
+    kind: "composite",
+    substrate: "COMPOSITE",
+    guilds: composite.guild_ids,
+  }));
+  const conditionItems: L2Item[] = bundle.conditions.map((condition) => ({
+    id: condition.id,
+    label: shortLabel(condition.name, condition.name_zh),
+    kind: "condition",
+    substrate: "OVERLAY",
+    guilds: condition.guild_ids,
+  }));
+  const appendixItems: L2Item[] = bundle.appendices.map((appendix) => ({
+    id: appendix.id,
+    label: shortLabel(appendix.name, appendix.name_zh),
+    kind: "appendix",
+    substrate: appendix.substrate,
+    guilds: [],
+  }));
 
-  if (l2Items.length > 0) {
+  const l2Rows: L2Item[][] = [
+    ...chunkRows(compositeItems),
+    ...chunkRows(conditionItems),
+    ...chunkRows(appendixItems),
+  ];
+
+  if (l2Rows.length > 0) {
     elements.push({
       data: {
         id: L2_TRAY_ID,
@@ -285,25 +296,28 @@ export function buildForestElements(bundle: ResolvedBundle): ElementDefinition[]
       },
     });
 
-    const totalW =
-      l2Items.length * NODE_W + Math.max(0, l2Items.length - 1) * 44;
-    const startX = -totalW / 2 + NODE_W / 2;
-    const l2Y = cursorY + 90;
+    const baseL2Y = cursorY + 95;
+    l2Rows.forEach((rowItems, rowIdx) => {
+      const totalW =
+        rowItems.length * L2_CELL_W + Math.max(0, rowItems.length - 1) * L2_COL_GAP;
+      const startX = -totalW / 2 + L2_CELL_W / 2;
+      const rowY = baseL2Y + rowIdx * L2_ROW_GAP;
 
-    l2Items.forEach((item, idx) => {
-      elements.push({
-        data: {
-          id: item.id,
-          parent: L2_TRAY_ID,
-          label: item.label,
-          kind: item.kind,
-          substrate: item.substrate,
-          guilds: item.guilds,
-        },
-        position: {
-          x: startX + idx * (NODE_W + 44),
-          y: l2Y,
-        },
+      rowItems.forEach((item, colIdx) => {
+        elements.push({
+          data: {
+            id: item.id,
+            parent: L2_TRAY_ID,
+            label: item.label,
+            kind: item.kind,
+            substrate: item.substrate,
+            guilds: item.guilds,
+          },
+          position: {
+            x: startX + colIdx * (L2_CELL_W + L2_COL_GAP),
+            y: rowY,
+          },
+        });
       });
     });
   }

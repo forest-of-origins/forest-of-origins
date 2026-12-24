@@ -197,3 +197,241 @@ fn main() -> ExitCode {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use std::collections::{BTreeSet, HashSet};
+    use std::path::Path;
+
+    use foo_core::{
+        AppendixCategory, CladeId, CompositeKind, ConditionKind, EdgeType, PhylogeneticGrade,
+    };
+    use foo_graph::FooGraph;
+
+    use super::*;
+
+    #[test]
+    #[allow(clippy::too_many_lines)]
+    fn phase1b_corpus_covers_all_vocabularies_variants_and_temporal_grades() {
+        let data_dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
+        let (merged, file_count) = merge_toml_dir(&data_dir).expect("load repository data/");
+        assert_eq!(file_count, 20);
+
+        let bundle = validate_and_resolve(&merged).expect("validate and resolve corpus");
+        assert_eq!(bundle.substrates.len(), 9);
+        assert_eq!(bundle.environments.len(), 5);
+        assert_eq!(bundle.roots.len(), 8);
+        assert_eq!(bundle.clades.len(), 20);
+        assert_eq!(bundle.edges.len(), 24);
+        assert_eq!(bundle.composites.len(), 4);
+        assert_eq!(bundle.agents.len(), 2);
+        assert_eq!(bundle.conditions.len(), 4);
+        assert_eq!(bundle.appendices.len(), 5);
+        assert_eq!(bundle.guilds.len(), 9);
+        assert_eq!(bundle.evidence.len(), 12);
+        assert_eq!(bundle.vernaculars.len(), 10);
+
+        // Verify 100% L0 substrate coverage across roots, clades, agents, and appendices.
+        let mut used_substrates = BTreeSet::new();
+        for root in &bundle.roots {
+            used_substrates.insert(root.primary_substrate.0.clone());
+        }
+        for clade in &bundle.clades {
+            used_substrates.insert(clade.substrate.0.clone());
+        }
+        for agent in &bundle.agents {
+            used_substrates.insert(agent.substrate.0.clone());
+        }
+        for appendix in &bundle.appendices {
+            used_substrates.insert(appendix.substrate.0.clone());
+        }
+        for substrate in &bundle.substrates {
+            assert!(
+                used_substrates.contains(&substrate.code.0),
+                "unused L0 substrate: {}",
+                substrate.code.0
+            );
+        }
+
+        // Verify 100% L0 environment coverage across roots, clades, and appendices.
+        let mut used_environments = BTreeSet::new();
+        for root in &bundle.roots {
+            used_environments.insert(root.native_environment.0.clone());
+        }
+        for clade in &bundle.clades {
+            used_environments.insert(clade.environment.0.clone());
+        }
+        for appendix in &bundle.appendices {
+            used_environments.insert(appendix.environment.0.clone());
+        }
+        for env in &bundle.environments {
+            assert!(
+                used_environments.contains(&env.code.0),
+                "unused L0 environment: {}",
+                env.code.0
+            );
+        }
+
+        // Verify all 5 EdgeType variants are represented.
+        let edge_types: HashSet<EdgeType> = bundle.edges.iter().map(|e| e.edge_type).collect();
+        for expected in [
+            EdgeType::VerticalDescent,
+            EdgeType::HybridOrigin,
+            EdgeType::HorizontalTransfer,
+            EdgeType::MemeticBranch,
+            EdgeType::EngineeredBy,
+        ] {
+            assert!(
+                edge_types.contains(&expected),
+                "missing EdgeType: {expected:?}"
+            );
+        }
+
+        // Verify all 3 CompositeKind variants are represented.
+        let composite_kinds: HashSet<CompositeKind> = bundle
+            .composites
+            .iter()
+            .map(foo_core::CompositeEntity::kind)
+            .collect();
+        for expected in [
+            CompositeKind::SymbiontHolobiont,
+            CompositeKind::Chimera,
+            CompositeKind::EmbodiedVessel,
+        ] {
+            assert!(
+                composite_kinds.contains(&expected),
+                "missing CompositeKind: {expected:?}"
+            );
+        }
+
+        // Verify all 3 ConditionKind variants are represented.
+        let mut has_agent_induced = false;
+        let mut has_post_somatic = false;
+        let mut has_plasticity = false;
+        for condition in &bundle.conditions {
+            match condition.kind {
+                ConditionKind::AgentInducedState { .. } => has_agent_induced = true,
+                ConditionKind::PostSomaticMorph { .. } => has_post_somatic = true,
+                ConditionKind::PhenotypicPlasticity { .. } => has_plasticity = true,
+            }
+        }
+        assert!(has_agent_induced, "missing AgentInducedState condition");
+        assert!(has_post_somatic, "missing PostSomaticMorph condition");
+        assert!(has_plasticity, "missing PhenotypicPlasticity condition");
+
+        // Verify all 4 AppendixCategory variants are represented.
+        let appendix_categories: HashSet<AppendixCategory> =
+            bundle.appendices.iter().map(|a| a.category).collect();
+        for expected in [
+            AppendixCategory::AbioticPhenomenon,
+            AppendixCategory::FieldEcho,
+            AppendixCategory::StaticArtifactOrAutomaton,
+            AppendixCategory::AutonomousSingletonArtifact,
+        ] {
+            assert!(
+                appendix_categories.contains(&expected),
+                "missing AppendixCategory: {expected:?}"
+            );
+        }
+
+        // Verify all 4 PhylogeneticGrade outcomes appear in the resolved corpus.
+        let grades: HashSet<PhylogeneticGrade> = bundle
+            .vernaculars
+            .iter()
+            .map(|v| v.computed_phylogenetic_grade)
+            .collect();
+        for expected in [
+            PhylogeneticGrade::Monophyletic,
+            PhylogeneticGrade::Paraphyletic,
+            PhylogeneticGrade::Polyphyletic,
+            PhylogeneticGrade::NonPhylogenetic,
+        ] {
+            assert!(
+                grades.contains(&expected),
+                "missing PhylogeneticGrade: {expected:?}"
+            );
+        }
+
+        // Verify temporal vernacular slicing directly against the validated DAG.
+        let graph = FooGraph::from_document(&merged).expect("build FooGraph from repository data");
+        let resolve = |id: &str, year: Option<i32>| {
+            let raw = merged
+                .vernaculars
+                .iter()
+                .find(|v| v.id.0 == id)
+                .unwrap_or_else(|| panic!("missing vernacular {id}"));
+            graph.resolve_vernacular_at_year(raw, year)
+        };
+
+        let dragon_600 = resolve("FOO-VN-000001", Some(600));
+        assert_eq!(
+            dragon_600.computed_phylogenetic_grade,
+            PhylogeneticGrade::Monophyletic
+        );
+        let dragon_1400 = resolve("FOO-VN-000001", Some(1400));
+        assert_eq!(
+            dragon_1400.computed_phylogenetic_grade,
+            PhylogeneticGrade::Polyphyletic
+        );
+
+        let sidhe_mrca = vec![CladeId("FOO-CL-000009".to_owned())];
+        for year in [None, Some(1400)] {
+            let fairy = resolve("FOO-VN-000005", year);
+            assert_eq!(
+                fairy.computed_phylogenetic_grade,
+                PhylogeneticGrade::Paraphyletic
+            );
+            assert_eq!(fairy.mrca_clade_ids, sidhe_mrca);
+        }
+        for year in [Some(1800), Some(2026)] {
+            let fairy = resolve("FOO-VN-000005", year);
+            assert_eq!(
+                fairy.computed_phylogenetic_grade,
+                PhylogeneticGrade::Polyphyletic
+            );
+            assert_eq!(fairy.mrca_clade_ids, sidhe_mrca);
+        }
+
+        let deity_ancient = resolve("FOO-VN-000006", Some(-1000));
+        assert_eq!(
+            deity_ancient.computed_phylogenetic_grade,
+            PhylogeneticGrade::NonPhylogenetic
+        );
+        let deity_modern = resolve("FOO-VN-000006", Some(2026));
+        assert_eq!(
+            deity_modern.computed_phylogenetic_grade,
+            PhylogeneticGrade::Polyphyletic
+        );
+
+        let kitsune_early = resolve("FOO-VN-000008", Some(100));
+        assert_eq!(
+            kitsune_early.computed_phylogenetic_grade,
+            PhylogeneticGrade::Monophyletic
+        );
+        let kitsune_medieval = resolve("FOO-VN-000008", Some(1200));
+        assert_eq!(
+            kitsune_medieval.computed_phylogenetic_grade,
+            PhylogeneticGrade::NonPhylogenetic
+        );
+        let kitsune_all = resolve("FOO-VN-000008", None);
+        assert_eq!(
+            kitsune_all.computed_phylogenetic_grade,
+            PhylogeneticGrade::Polyphyletic
+        );
+
+        let fire_1600 = resolve("FOO-VN-000010", Some(1600));
+        assert_eq!(
+            fire_1600.computed_phylogenetic_grade,
+            PhylogeneticGrade::Monophyletic
+        );
+        let fire_2026 = resolve("FOO-VN-000010", Some(2026));
+        assert_eq!(
+            fire_2026.computed_phylogenetic_grade,
+            PhylogeneticGrade::Polyphyletic
+        );
+        assert_eq!(
+            fire_2026.mrca_clade_ids,
+            vec![CladeId("FOO-CL-000017".to_owned())]
+        );
+    }
+}

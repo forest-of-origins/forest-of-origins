@@ -1,0 +1,275 @@
+schema_version = "0.1.0"
+
+[[edges]]
+id = "FOO-ED-000011"
+target_id = "FOO-CL-000009"
+edge_type = "VERTICAL_DESCENT"
+weight = 1.0
+
+[edges.source]
+source_type = "Root"
+source_id = "FOO-RT-000006"
+
+[edges.epistemic]
+status = "HYPOTHETICAL"
+confidence = 0.2
+falsifiable_predictions = [
+  "Subspace stem detection would establish the basal anchor for derived Otherworld branches.",
+]
+evidence_ids = [
+  "FOO-EV-000007",
+]
+
+[[edges]]
+id = "FOO-ED-000012"
+target_id = "FOO-CL-000010"
+edge_type = "VERTICAL_DESCENT"
+weight = 0.9
+
+[edges.source]
+source_type = "Clade"
+source_id = "FOO-CL-000009"
+
+[edges.epistemic]
+status = "HYPOTHETICAL"
+confidence = 0.2
+falsifiable_predictions = [
+  "Light-coupled Sídhe reports should share homologous topological invariants with the subspace stem.",
+]
+evidence_ids = [
+  "FOO-EV-000007",
+]
+
+[[edges]]
+id = "FOO-ED-000013"
+target_id = "FOO-CL-000011"
+edge_type = "VERTICAL_DESCENT"
+weight = 0.9
+
+[edges.source]
+source_type = "Clade"
+source_id = "FOO-CL-000009"
+
+[edges.epistemic]
+status = "HYPOTHETICAL"
+confidence = 0.2
+falsifiable_predictions = [
+  "Deep-shadow Álfar reports should diverge cleanly from Seelie branches while retaining stem invariants.",
+]
+evidence_ids = [
+  "FOO-EV-000007",
+]
+
+[[edges]]
+id = "FOO-ED-000014"
+target_id = "FOO-CL-000012"
+edge_type = "HYBRID_ORIGIN"
+weight = 0.5
+
+[edges.source]
+source_type = "Clade"
+source_id = "FOO-CL-000010"
+
+[edges.epistemic]
+status = "HYPOTHETICAL"
+confidence = 0.18
+falsifiable_predictions = [
+  "Liminal barrow-fae phenomena would retain detectable optical-coupling traits derived from Sídhe.",
+]
+evidence_ids = [
+  "FOO-EV-000007",
+]
+
+[[edges]]
+id = "FOO-ED-000015"
+target_id = "FOO-CL-000012"
+edge_type = "HYBRID_ORIGIN"
+weight = 0.5
+
+[edges.source]
+source_type = "Clade"
+source_id = "FOO-CL-000011"
+
+[edges.epistemic]
+status = "HYPOTHETICAL"
+confidence = 0.18
+falsifiable_predictions = [
+  "Liminal barrow-fae phenomena would retain detectable nocturnal/shadow traits derived from Álfar.",
+]
+evidence_ids = [
+  "FOO-EV-000007",
+]
+
+[[edges]]
+id = "FOO-ED-000016"
+target_id = "FOO-CL-000013"
+edge_type = "VERTICAL_DESCENT"
+weight = 1.0
+
+[edges.source]
+source_type = "Clade"
+source_id = "FOO-CL-000001"
+
+[edges.epistemic]
+status = "RESOLVED"
+confidence = 0.99
+evidence_ids = [
+  "FOO-EV-000001",
+]
+
+[[edges]]
+id = "FOO-ED-000017"
+target_id = "FOO-CL-000014"
+edge_type = "VERTICAL_DESCENT"
+weight = 1.0
+
+[edges.source]
+source_type = "Clade"
+source_id = "FOO-CL-000001"
+
+[edges.epistemic]
+status = "RESOLVED"
+confidence = 0.99
+evidence_ids = [
+  "FOO-EV-000001",
+]
+
+[[edges]]
+id = "FOO-ED-000018"
+target_id = "FOO-CL-000015"
+edge_type = "MEMETIC_BRANCH"
+weight = 0.8
+
+[edges.source]
+source_type = "Clade"
+source_id = "FOO-CL-000007"
+
+[edges.epistemic]
+status = "HYPOTHETICAL"
+confidence = 0.45
+falsifiable_predictions = [
+  "Fox-spirit narratives descend culturally from broader domestic and liminal guardian archetypes.",
+]
+evidence_ids = [
+  "FOO-EV-000009",
+]
+
+[[edges]]
+id = "FOO-ED-000019"
+target_id = "FOO-CL-000016"
+edge_type = "MEMETIC_BRANCH"
+weight = 0.8
+
+[edges.source]
+source_type = "Clade"
+source_id = "FOO-CL-000007"
+
+[edges.epistemic]
+status = "HYPOTHETICAL"
+confidence = 0.4
+falsifiable_predictions = [
+  "Heirloom-spirit motifs share structural ritual lineage with household tutelary archetypes.",
+]
+evidence_ids = [
+  "FOO-EV-000009",
+]
+
+[[edges]]
+id = "FOO-ED-000020"
+target_id = "FOO-CL-000015"
+edge_type = "HORIZONTAL_TRANSFER"
+weight = 0.45
+
+[edges.source]
+source_type = "Clade"
+source_id = "FOO-CL-000014"
+
+[edges.epistemic]
+status = "HYPOTHETICAL"
+confidence = 0.45
+falsifiable_predictions = [
+  "Behavioral traits of real Vulpes populations transfer horizontally into East Asian fox-spirit folklore motifs without genetic descent.",
+]
+evidence_ids = [
+  "FOO-EV-000009",
+]
+
+[[edges]]
+id = "FOO-ED-000021"
+target_id = "FOO-CL-000017"
+edge_type = "VERTICAL_DESCENT"
+weight = 1.0
+
+[edges.source]
+source_type = "Root"
+source_id = "FOO-RT-000007"
+
+[edges.epistemic]
+status = "HYPOTHETICAL"
+confidence = 0.22
+falsifiable_predictions = [
+  "Stem plasma self-confinement establishes the basal lineage for both atmospheric and solar morphs.",
+]
+evidence_ids = [
+  "FOO-EV-000010",
+]
+
+[[edges]]
+id = "FOO-ED-000022"
+target_id = "FOO-CL-000018"
+edge_type = "VERTICAL_DESCENT"
+weight = 0.6
+
+[edges.source]
+source_type = "Clade"
+source_id = "FOO-CL-000017"
+
+[edges.epistemic]
+status = "HYPOTHETICAL"
+confidence = 0.25
+falsifiable_predictions = [
+  "Ball-lightning morphs share conserved magnetohydrodynamic stabilization modes with the plasma stem despite inhabiting ENV:STD_BARYON_3D.",
+]
+evidence_ids = [
+  "FOO-EV-000010",
+]
+
+[[edges]]
+id = "FOO-ED-000023"
+target_id = "FOO-CL-000019"
+edge_type = "VERTICAL_DESCENT"
+weight = 0.6
+
+[edges.source]
+source_type = "Clade"
+source_id = "FOO-CL-000017"
+
+[edges.epistemic]
+status = "HYPOTHETICAL"
+confidence = 0.16
+falsifiable_predictions = [
+  "Solar-corona flux structures exhibit homologous self-confinement dynamics linking them to the plasma stem.",
+]
+evidence_ids = [
+  "FOO-EV-000010",
+]
+
+[[edges]]
+id = "FOO-ED-000024"
+target_id = "FOO-CL-000020"
+edge_type = "VERTICAL_DESCENT"
+weight = 1.0
+
+[edges.source]
+source_type = "Root"
+source_id = "FOO-RT-000008"
+
+[edges.epistemic]
+status = "HYPOTHETICAL"
+confidence = 0.15
+falsifiable_predictions = [
+  "Non-aqueous silicate biochemistry would trace an independent origin separate from Earth carbon clades.",
+]
+evidence_ids = [
+  "FOO-EV-000011",
+]
