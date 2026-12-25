@@ -199,7 +199,7 @@ git tag v0.1.0
 git push origin v0.1.0
 ```
 
-- **跨平台二進位檔**：`x86_64-unknown-linux-gnu`、`aarch64-unknown-linux-gnu`、`aarch64-apple-darwin`、`x86_64-pc-windows-msvc`（內含 `foo-cli` 與 `foo-server`）。
+- **跨平台二進位檔**：`x86_64-unknown-linux-gnu`、`aarch64-unknown-linux-gnu`、`x86_64-pc-windows-msvc`（內含 `foo-cli` 與 `foo-server`；macOS 使用者可透過 Docker 映像或 `cargo build --release` 本機建置）。
 - **語料與規格產物**：`bundle.json`、`foo-index.sqlite`、`foo-corpus.{ttl,nt,jsonld}`、`foo-ontology.ttl`、`foo-spec.schema.json`、`openapi.json`、`foo-datalog.json`、`foo-audit.json` 與打包檔 `foo-corpus-<tag>.tar.gz`。
 - **校驗與說明**：確定性排序的 `SHA256SUMS.txt`（發布前自動通過 `sha256sum -c`）與由 `foo-audit.json` 生成的稽核摘要。
 - **容器映像**：自動推送 `ghcr.io/forest-of-origins/forest-of-origins:<tag>` 與 `latest`（支援透過 `workflow_dispatch` 進行無發布乾跑打包測試）。
