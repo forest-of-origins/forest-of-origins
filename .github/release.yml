@@ -1,0 +1,31 @@
+changelog:
+  exclude:
+    labels:
+      - ignore-for-release
+  categories:
+    - title: Corpus & Ontology
+      labels:
+        - data
+        - triage
+    - title: Rust Engines, CLI & API
+      labels:
+        - rust
+        - api
+        - core
+    - title: Static Atlas (Web & Wasm)
+      labels:
+        - web
+        - wasm
+    - title: Docker, CI & Release
+      labels:
+        - ci
+        - release
+        - docker
+    - title: Documentation, RFCs & Governance
+      labels:
+        - docs
+        - rfc
+        - spec
+    - title: Other Changes
+      labels:
+        - "*"

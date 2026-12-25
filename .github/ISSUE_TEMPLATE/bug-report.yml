@@ -1,0 +1,47 @@
+name: Bug Report
+description: Report a defect in FOO-Spec Rust crates, CLI, REST API, SPARQL/Datalog engines, Static Atlas, Docker image, or Release pipeline.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please do **not** report security vulnerabilities here. Use [GitHub Security Advisories](https://github.com/forest-of-origins/forest-of-origins/security/advisories/new) instead (see `SECURITY.md`).
+  - type: dropdown
+    id: component
+    attributes:
+      label: Affected Component
+      options:
+        - "foo-core / foo-graph"
+        - "foo-cli"
+        - "foo-db / foo-server"
+        - "foo-rdf / SPARQL"
+        - "foo-datalog / Audit"
+        - "Static Atlas (Web / Wasm)"
+        - "Docker / Release"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Version / Commit & Environment
+      placeholder: "e.g., v0.1.0, Linux x86_64 / Docker --read-only / Chrome 131"
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to Reproduce
+      placeholder: |
+        1. Command or URL: ...
+        2. Input TOML / query / action: ...
+        3. Observed behavior: ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected_vs_actual
+    attributes:
+      label: Expected vs. Actual Output
+      description: Paste relevant CLI stderr, HTTP status/JSON, or browser console errors.
+    validations:
+      required: true
