@@ -243,6 +243,15 @@ pnpm --dir web build
 
 ---
 
+## 社群協作與治理 / Contributing & Governance
+
+- **貢獻指南與語料 ID 註冊表**：[`CONTRIBUTING.md`](CONTRIBUTING.md)（含免安裝 Wasm 沙盒試作、最小 TOML 範本與 5 道閘門驗證流程）
+- **版本更新紀錄**：[`CHANGELOG.md`](CHANGELOG.md)
+- **資安政策與私密通報**：[`SECURITY.md`](SECURITY.md)
+- **提案與回報範本**：[Observation Triage](https://github.com/forest-of-origins/forest-of-origins/issues/new?template=observation-triage.yml) · [RFC Proposal](https://github.com/forest-of-origins/forest-of-origins/issues/new?template=rfc-proposal.yml) · [Bug Report](https://github.com/forest-of-origins/forest-of-origins/issues/new?template=bug-report.yml)
+
+---
+
 ## 雙軌授權 / Dual Licensing
 
 | 範圍 / Scope | 授權 / License | 授權檔 / File |

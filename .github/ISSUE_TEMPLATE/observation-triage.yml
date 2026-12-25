@@ -61,7 +61,7 @@ body:
         - "L1: OriginRoot (SECONDARY_ENGINEERED_ORIGIN with creator_ref)"
         - "L1: CladeNode (INCERTAE_SEDIS — unknown axis present)"
         - "L2: CompositeEntity (SYMBIONT_HOLOBIONT / CHIMERA / EMBODIED_VESSEL)"
-        - "L2: ConditionOverlay (POST_SOMATIC_MORPH / AGENT_INDUCED_STATE)"
+        - "L2: ConditionOverlay (POST_SOMATIC_MORPH / AGENT_INDUCED_STATE / PHENOTYPIC_PLASTICITY)"
         - "L2: AppendixRecord (ABIOTIC_PHENOMENON / FIELD_ECHO / STATIC_ARTIFACT_OR_AUTOMATON / AUTONOMOUS_SINGLETON_ARTIFACT)"
     validations:
       required: true

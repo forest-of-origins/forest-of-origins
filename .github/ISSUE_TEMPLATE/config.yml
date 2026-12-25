@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Live Static Atlas & Wasm Draft Sandbox
+    url: https://forest-of-origins.github.io/forest-of-origins/
+    about: Prototype and validate TOML/JSON corpus drafts directly in the browser with foo-wasm before opening an issue or PR.
+  - name: FOO-Spec Specification
+    url: https://github.com/forest-of-origins/forest-of-origins/blob/main/docs/spec/FOO-Spec.md
+    about: Read the canonical L0-L4 axioms, invariants, and 6-step triage rules.
+  - name: Contributing Guide & ID Registry
+    url: https://github.com/forest-of-origins/forest-of-origins/blob/main/CONTRIBUTING.md
+    about: Check the latest FOO-* IDs, minimal TOML template, and 5-gate verification commands.
